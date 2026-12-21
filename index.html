@@ -290,6 +290,12 @@ function validate(){
   else add('ok','Schedule: '+s.settings.start+' to '+s.settings.end,'',5);
   var cq=s.questions.filter(function(q){return q.type==='consent'})[0];
   if(cq&&!cq.override)add('warn','Consent wording is translated automatically','A person should check the Bangla wording. Add a manual override on the consent question.',2);
+  var nobn=[];s.questions.forEach(function(q,i){
+    var keyQ=q.type==='consent'||q.scored,has=(q.override&&String(q.overrideText||'').trim())||String(q.bn||'').trim();
+    if(keyQ&&!has)nobn.push('Question '+(i+1)+' (consent or scored) has no checked Bangla wording');
+    else if(q.scored&&isChoice(q)&&q.options.some(function(o){return !String(o.bn||'').trim()}))nobn.push('Question '+(i+1)+' has an answer option with no Bangla wording');
+  });
+  if(nobn.length)add('error','Bangla wording needs a human check',nobn[0]+(nobn.length>1?' (+'+(nobn.length-1)+' more)':'')+'. Consent, scored questions and their options need checked Bangla before publishing. Use "Override manually".',2);
   var vol=s.questions.filter(function(q){return q.suggest&&s.settings.suggest&&q.type!=='text'&&scoreable(q)});
   if(s.prev&&vol.length)add('warn',vol.length+' scored numbers will be suggested from last round','Each needs a tap. The response records confirmed or changed.',5);
   return L;
