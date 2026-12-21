@@ -134,7 +134,7 @@ var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){r
 var fmt=function(n){return Number(n).toLocaleString('en-US')};
 var $=function(s){return document.querySelector(s)};
 
-/* ---------- Reference data (sample data, fictional client) ---------- */
+/* ---------- Reference data (sample data, fictional company) ---------- */
 var TYPES=[{id:'grocery',en:'Grocery',n:68400},{id:'pharmacy',en:'Pharmacy',n:14200},{id:'clothing',en:'Clothing',n:22900},{id:'electronics',en:'Electronics',n:11300},{id:'other',en:'Other retail',n:83200}];
 var TERR=[{id:'north',en:'North',n:38500},{id:'central',en:'Central',n:52300},{id:'east',en:'East',n:31200},{id:'south',en:'South',n:44600},{id:'west',en:'West',n:33400}];
 var TOTAL=200000, APPSHARE=0.61, NOAGENT=0.028;
@@ -432,7 +432,7 @@ function stepAudience(){
   else if(mer){h+='<hr><dl class="kv"><dt>Merchant app</dt><dd class="mono">'+fmt(A.app)+' have the app</dd><dt>Agent only</dt><dd class="mono">'+fmt(A.agentOnly)+' have no app</dd><dt>No assigned agent</dt><dd class="mono">'+fmt(A.noAgent)+' (cannot be visited)</dd><dt>Cannot be reached</dt><dd class="mono">'+fmt(A.unreach)+' have no app and no assigned agent</dd><dt>Will receive</dt><dd class="mono"><b>'+fmt(A.reach)+'</b> with the channels chosen</dd></dl>';
     if(a.channels.app&&!a.channels.agent)h+='<div class="banner warn small" style="margin-top:12px">'+fmt(A.agentOnly)+' merchants have no app and will not receive this. Turn on the field-agent app to include them.</div>';
     if(A.count>100000)h+='<div class="banner small" style="margin-top:12px">Large audience. Delivery is staggered so the apps are not overloaded.</div>';}
-  h+='<p class="small muted" style="margin-top:12px">The list is locked when you publish. After that, "add newly eligible merchants" is a visible action and is logged. Sample counts for a fictional client of 200,000 merchants.</p></div></div>';
+  h+='<p class="small muted" style="margin-top:12px">The list is locked when you publish. After that, "add newly eligible merchants" is a visible action and is logged. Sample counts for a fictional company of 200,000 merchants.</p></div></div>';
   return h;
 }
 function stepSettings(){
