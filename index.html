@@ -143,7 +143,7 @@ var STATUSLABEL={draft:'Draft',await:'Awaiting approval',sched:'Scheduled',live:
 
 function opt(code,en,bn,pts){return{code:code,en:en,bn:bn,pts:pts==null?0:pts}}
 function mkQuestions(){return[
- {id:'q1',text:'Do you agree that we may use your answers to assess financing for your business?',bn:'আপনার ব্যবসার জন্য অর্থায়ন মূল্যায়নে আমরা আপনার উত্তরগুলো ব্যবহার করতে পারি, এতে কি আপনি সম্মত?',type:'consent',source:'merchant',who:'merchant',required:true,showIf:null,suggest:false,scored:false,weight:0,reqScored:false,options:[],ranges:[],override:false,overrideText:''},
+ {id:'q1',text:'Do you agree that we may use your answers to assess financing for your business?',bn:'আপনার ব্যবসার জন্য অর্থায়ন মূল্যায়নে আমরা আপনার উত্তরগুলো ব্যবহার করতে পারি, এতে কি আপনি সম্মত?',type:'consent',source:'merchant',who:'either',required:true,showIf:null,suggest:false,scored:false,weight:0,reqScored:false,options:[],ranges:[],override:false,overrideText:''},
  {id:'q2',text:'Shop name',bn:'দোকানের নাম',type:'text',source:'merchant',who:'either',required:true,showIf:null,suggest:true,scored:false,weight:0,reqScored:false,options:[],ranges:[],override:false,overrideText:''},
  {id:'q3',text:'Type of business',bn:'ব্যবসার ধরন',type:'choice',source:'merchant',who:'either',required:true,showIf:null,suggest:true,scored:false,weight:0,reqScored:false,options:[opt('grocery','Grocery','মুদি দোকান'),opt('pharmacy','Pharmacy','ফার্মেসি'),opt('clothing','Clothing','পোশাক'),opt('electronics','Electronics','ইলেকট্রনিক্স'),opt('other','Other retail','অন্যান্য খুচরা ব্যবসা')],ranges:[],override:false,overrideText:''},
  {id:'q4',text:'Is the shop owned or rented?',bn:'দোকানটি কি নিজের, নাকি ভাড়া করা?',type:'choice',source:'merchant',who:'either',required:true,showIf:null,suggest:true,scored:true,weight:10,reqScored:false,options:[opt('owned','Owned','নিজের',10),opt('rented','Rented','ভাড়া করা',5)],ranges:[],override:false,overrideText:''},
@@ -269,7 +269,7 @@ function validate(){
   if(s.settings.consent){
     var first=s.questions[0];
     if(!first||first.type!=='consent')add('error','Consent must be the first question','Financial answers cannot be collected before permission. Move the consent question to the top.',2);
-    else add('ok','Consent comes first','Merchants confirm it themselves; an agent cannot tick it.',5);
+    else add('ok','Consent comes first','In the merchant app the merchant agrees themselves. On a visit the agent confirms the merchant agreed, as the terms state.',5);
   }else if(s.scoring.on&&s.audienceType==='merchants')add('error','A scored merchant survey needs consent','Turn consent on in Settings so no answer is scored without permission.',5);
   if(s.scoring.on){
     var sc=scoredQs(),wsum=sc.reduce(function(x,q){return x+(+q.weight||0)},0);
@@ -433,7 +433,7 @@ function stepSettings(){
   var s=cur(),st=s.settings,mer=s.audienceType==='merchants';
   var h='<div class="grid2"><div class="card pad" style="display:flex;flex-direction:column;gap:16px"><div><h2>Schedule</h2><div class="formgrid" style="margin-top:8px"><label class="f">Starts<input type="date" data-path="settings.start" data-rerender value="'+st.start+'"></label><label class="f">Ends<input type="date" data-path="settings.end" data-rerender value="'+st.end+'"></label></div><p class="small muted" style="margin-top:6px">After the end date no new responses are accepted. An agent who started a visit offline before then can still sync it.</p></div><hr style="margin:0">';
   h+='<div><h2>Consent for the financing assessment</h2><label class="row" style="margin:8px 0"><input type="checkbox" data-path="settings.consent" data-rerender '+(st.consent?'checked':'')+' '+(mer?'':'disabled')+'> Ask for consent before any financial question</label>';
-  h+='<p class="small muted">Consent is always the first question. The merchant gives it themselves; on a visit they tap agree on the agent\'s device and an agent cannot tick it. If declined, only non-financing questions continue, and there is no score.</p></div><hr style="margin:0">';
+  h+='<p class="small muted">Consent is always the first question. In the merchant app the merchant agrees themselves. On a visit the agent reads the wording, records the merchant\'s answer and confirms they took the consent, as the terms and conditions state. If declined, only non-financing questions continue, and there is no score.</p></div><hr style="margin:0">';
   h+='<div><h2>Next rounds</h2><label class="row" style="margin:8px 0"><input type="checkbox" data-path="settings.suggest" data-rerender '+(st.suggest?'checked':'')+'> Suggest each person\'s previous answers when this survey is relaunched</label><p class="small muted">Each suggestion shows its date and needs a tap, with no accept-all. Consent and agent observations are never suggested.</p></div></div>';
   h+='<div class="card pad" style="align-self:start"><h2>Approval</h2><p class="muted" style="margin:6px 0 10px">Set by an admin for each team.</p><dl class="kv"><dt>Policy for the '+esc(s.team)+' team</dt><dd>'+(S.policy==='never'?'Never needed':S.policy==='always'?'Always':'When scoring or consent is on')+' <span class="small muted">(set by an admin, not editable here)</span></dd></dl><div class="banner '+(needsApproval()?'warn':'ok')+'" style="margin-top:12px">'+(needsApproval()?'<b>This survey needs one approver</b> before it goes live'+(s.scoring.on&&mer?' because it scores merchants':'')+(st.consent?(s.scoring.on&&mer?' and':' because it')+' collects consent':'')+'.':'<b>No approval needed.</b> You can publish directly.')+'</div></div></div>';
   return h;
@@ -463,8 +463,8 @@ function previewQ(q,lang,chan,n){
   var bn=lang==='bn',cls=bn?'bn':'';
   var h='<div class="pq"><div class="row between"><span class="small muted">Q'+n+'</span><span class="tag '+q.source+'">'+(bn?(q.source==='merchant'?'মার্চেন্ট':q.source==='agent'?'এজেন্ট':'সিস্টেম'):srcLabel(q.source))+'</span></div><div class="'+cls+'" style="font-weight:500">'+esc(ptxt(q,lang))+(q.required?' *':'')+'</div>';
   if(q.type==='consent'){
-    if(chan==='agent')h+='<div class="banner warn small">'+(bn?'ডিভাইসটি মার্চেন্টের হাতে দিন। সম্মতি মার্চেন্টকে নিজে দিতে হবে।':'Hand the device to the merchant. Only the merchant can agree.')+'</div>';
-    h+='<div class="row"><div class="opt '+cls+'">'+(bn?'সম্মত':'I agree')+'</div><div class="opt '+cls+'">'+(bn?'সম্মত নই':'I decline')+'</div></div>';
+    if(chan==='agent')h+='<div class="banner warn small">'+(bn?'সম্মতির বক্তব্যটি মার্চেন্টকে পড়ে শোনান। তিনি রাজি হলেই টিক দিন। টিক দিয়ে আপনি নিশ্চিত করছেন যে মার্চেন্ট শর্তাবলি অনুযায়ী সম্মতি দিয়েছেন।':'Read the consent wording to the merchant. Tick agree only if they agree. By ticking, you confirm the merchant gave consent as the terms state.')+'</div>';
+    h+='<div class="row"><div class="opt '+cls+'">'+(chan==='agent'?(bn?'মার্চেন্ট সম্মত':'Merchant agreed'):(bn?'সম্মত':'I agree'))+'</div><div class="opt '+cls+'">'+(chan==='agent'?(bn?'মার্চেন্ট সম্মত নন':'Merchant declined'):(bn?'সম্মত নই':'I decline'))+'</div></div>';
   }else if(isChoice(q)||q.type==='multi')h+=q.options.map(function(o){return '<div class="opt '+cls+'">'+esc(otxt(o,lang))+'</div>'}).join('');
   else if(q.type==='money2')h+='<div class="fake '+cls+'">'+(bn?'সাধারণ দিন (৳)':'Normal day (BDT)')+'</div><div class="fake '+cls+'">'+(bn?'ব্যস্ত দিন (৳)':'Busy day (BDT)')+'</div>';
   else if(q.type==='money')h+='<div class="fake">৳</div>';
