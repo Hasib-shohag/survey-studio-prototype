@@ -139,6 +139,15 @@ var TYPES=[{id:'grocery',en:'Grocery',n:68400},{id:'pharmacy',en:'Pharmacy',n:14
 var TERR=[{id:'north',en:'North',n:38500},{id:'central',en:'Central',n:52300},{id:'east',en:'East',n:31200},{id:'south',en:'South',n:44600},{id:'west',en:'West',n:33400}];
 var TOTAL=200000, APPSHARE=0.61, NOAGENT=0.028;
 var QTYPES=[['consent','Consent'],['text','Short text'],['choice','Single choice'],['multi','Multiple choice'],['number','Number'],['money','Amount (money)'],['money2','Two amounts'],['percent','Percentage'],['rating3','Three-level rating'],['group','Repeating group (e.g. loans)'],['amountpurpose','Amount and purpose'],['photo','Photo with location'],['months','Month picker'],['derived','System-derived value']];
+var CATALOG=[
+ {id:'pay12',en:'Monthly digital payment trend, last 12 months',bn:'গত ১২ মাসের মাসিক ডিজিটাল লেনদেনের ধারা',from:'Payment history',sample:'12 monthly totals as a small trend line'},
+ {id:'txn',en:'Number of digital transactions per month',bn:'মাসে ডিজিটাল লেনদেনের সংখ্যা',from:'Payment history',sample:'Transaction count for each month'},
+ {id:'cust',en:'Number of different customers paying digitally',bn:'ডিজিটালে পরিশোধকারী আলাদা গ্রাহকের সংখ্যা',from:'Payment history',sample:'Unique customers for each month'},
+ {id:'btype',en:'Business type on file',bn:'নথিভুক্ত ব্যবসার ধরন',from:'Onboarding profile',sample:'Business type as verified at onboarding'},
+ {id:'terr',en:'Territory and assigned field agent',bn:'এলাকা ও নিযুক্ত ফিল্ড এজেন্ট',from:'Field coverage',sample:'Territory name and assigned agent'},
+ {id:'repay',en:'Repayment record on financing through the platform',bn:'প্ল্যাটফর্মের মাধ্যমে পাওয়া অর্থায়নের পরিশোধের ইতিহাস',from:'Repayment record',sample:'On time, late, or no financing'}
+];
+function catItem(id){return CATALOG.filter(function(c){return c.id===id})[0]}
 var STATUSLABEL={draft:'Draft',await:'Awaiting approval',sched:'Scheduled',live:'Live',closed:'Closed'};
 
 function opt(code,en,bn,pts){return{code:code,en:en,bn:bn,pts:pts==null?0:pts}}
@@ -153,7 +162,7 @@ function mkQuestions(){return[
  {id:'q8',text:'In a normal month, roughly how much do you keep after paying all shop costs?',bn:'একটি সাধারণ মাসে দোকানের সব খরচ মেটানোর পর আপনার হাতে প্রায় কত থাকে?',type:'money',source:'merchant',who:'either',required:true,showIf:null,suggest:true,scored:true,weight:20,reqScored:true,options:[],ranges:[{from:0,to:19999,pts:2},{from:20000,to:49999,pts:6},{from:50000,to:9999999,pts:10}],override:false,overrideText:''},
  {id:'q9',text:'How many days a week is the shop open?',bn:'দোকান সপ্তাহে কত দিন খোলা থাকে?',type:'number',source:'merchant',who:'either',required:true,showIf:null,suggest:true,scored:true,weight:10,reqScored:false,options:[],ranges:[{from:1,to:4,pts:3},{from:5,to:6,pts:7},{from:7,to:7,pts:10}],override:false,overrideText:''},
  {id:'q10',text:'Which months are your busiest, and which are your slowest?',bn:'কোন মাসগুলোতে আপনার বিক্রি সবচেয়ে বেশি এবং কোন মাসগুলোতে সবচেয়ে কম?',type:'months',source:'merchant',who:'either',required:false,showIf:null,suggest:true,scored:false,weight:0,reqScored:false,options:[],ranges:[],override:false,overrideText:''},
- {id:'q11',text:'Monthly digital payment trend, last 12 months',bn:'গত ১২ মাসের মাসিক ডিজিটাল লেনদেনের ধারা',type:'derived',source:'system',who:'agent',required:false,showIf:null,suggest:false,scored:false,weight:0,reqScored:false,options:[],ranges:[],override:false,overrideText:''},
+ {id:'q11',text:'Monthly digital payment trend, last 12 months',bn:'গত ১২ মাসের মাসিক ডিজিটাল লেনদেনের ধারা',type:'derived',source:'system',field:'pay12',who:'agent',required:false,showIf:null,suggest:false,scored:false,weight:0,reqScored:false,options:[],ranges:[],override:false,overrideText:''},
  {id:'q12',text:'Do you have any current loans? For each one: type of lender, amount still owed, and monthly repayment',bn:'আপনার কি বর্তমানে কোনো ঋণ আছে? প্রতিটির জন্য ঋণদাতার ধরন, বাকি টাকার পরিমাণ এবং মাসিক কিস্তি জানান',type:'group',source:'merchant',who:'either',required:true,showIf:null,suggest:true,scored:false,weight:0,reqScored:false,options:[opt('bank','Bank','ব্যাংক'),opt('mfi','Microfinance','ক্ষুদ্রঋণ প্রতিষ্ঠান'),opt('ngo','NGO','এনজিও'),opt('family','Family or friends','পরিবার বা বন্ধু'),opt('otherl','Other','অন্যান্য')],ranges:[],override:false,overrideText:''},
  {id:'q13',text:'If financing were offered, how much would you need, and what would you use it for?',bn:'অর্থায়ন পেলে আপনার কত টাকা লাগবে এবং কী কাজে ব্যবহার করবেন?',type:'amountpurpose',source:'merchant',who:'either',required:false,showIf:null,suggest:true,scored:false,weight:0,reqScored:false,options:[opt('stock','Buy stock','মালপত্র কেনা'),opt('equip','Equipment','যন্ত্রপাতি'),opt('expand','Expand the shop','দোকান বড় করা'),opt('work','Day-to-day running costs','দৈনন্দিন খরচ')],ranges:[],override:false,overrideText:''},
  {id:'q14',text:'How well stocked is the shop?',bn:'দোকানে মালপত্র কতটা আছে?',type:'choice',source:'agent',who:'agent',required:true,showIf:null,suggest:false,scored:true,weight:25,reqScored:true,options:[opt('poor','Poorly stocked','অপর্যাপ্ত মজুত',2),opt('mod','Moderately stocked','মোটামুটি মজুত',6),opt('well','Well stocked','ভালো মজুত',10)],ranges:[],override:false,overrideText:''},
@@ -266,6 +275,8 @@ function validate(){
   else add('ok',s.questions.length+' questions, all with text','Bangla and English are produced automatically.',2);
   var dep=[];s.questions.forEach(function(q,i){if(q.showIf){var pi=s.questions.map(function(x){return x.id}).indexOf(q.showIf.q);if(pi<0)dep.push('Question '+(i+1)+' depends on a question that was deleted');else if(pi>=i)dep.push('Question '+(i+1)+' appears before the question it depends on')}});
   if(dep.length)add('error','A conditional question is broken',dep[0]+'. Fix the order or the condition.',2);
+  var nodata=[];s.questions.forEach(function(q,i){if(q.source==='system'&&!catItem(q.field))nodata.push('Question '+(i+1))});
+  if(nodata.length)add('error','A platform data question has no data item',nodata[0]+' is set to System but no data item is chosen. Choose one from the list.',2);
   if(s.settings.consent){
     var first=s.questions[0];
     if(!first||first.type!=='consent')add('error','Consent must be the first question','Financial answers cannot be collected before permission. Move the consent question to the top.',2);
@@ -353,17 +364,22 @@ function qListHtml(){
 }
 function stepQuestions(){
   var s=cur(),q=sel(),idx=s.questions.indexOf(q);
-  var h='<div class="grid2"><div class="card"><div class="sectionhead"><h2>Questions ('+s.questions.length+')</h2><div class="row"><select id="newtype" style="width:auto">'+QTYPES.map(function(t){return '<option value="'+t[0]+'">'+t[1]+'</option>'}).join('')+'</select><button class="btn sm primary" data-act="addq">Add question</button></div></div><div class="qlist" id="qlist" role="listbox">'+qListHtml()+'</div></div>';
+  var h='<div class="grid2"><div class="card"><div class="sectionhead"><h2>Questions ('+s.questions.length+')</h2><div class="row"><select id="newtype" style="width:auto">'+QTYPES.filter(function(t){return t[0]!=='derived'}).map(function(t){return '<option value="'+t[0]+'">'+t[1]+'</option>'}).join('')+'<optgroup label="From platform data (nobody types these)">'+CATALOG.map(function(c){return '<option value="data:'+c.id+'">'+esc(c.en)+'</option>'}).join('')+'</optgroup></select><button class="btn sm primary" data-act="addq">Add question</button></div></div><div class="qlist" id="qlist" role="listbox">'+qListHtml()+'</div></div>';
   if(!q)return h+'<div class="card pad">Select a question.</div></div>';
   var prior=s.questions.slice(0,idx).filter(isChoice);
   h+='<div class="card"><div class="sectionhead"><h2>Question '+(idx+1)+'</h2><div class="row"><button class="btn sm" data-act="mv" data-v="-1" '+(idx===0?'disabled':'')+'>Move up</button><button class="btn sm" data-act="mv" data-v="1" '+(idx===s.questions.length-1?'disabled':'')+'>Move down</button><button class="btn sm danger" data-act="delq">Delete</button></div></div><div class="pad" style="display:flex;flex-direction:column;gap:14px">';
+  if(q.source==='system'){
+    var ci1=catItem(q.field);
+    h+='<label class="f">Platform data item<span class="hint">Pick from the data your engineers have made available. The wording and the data source are fixed, so nothing is typed here.</span><select data-qf="field" data-rerender><option value="">Choose a data item...</option>'+CATALOG.map(function(c){return '<option value="'+c.id+'" '+(q.field===c.id?'selected':'')+'>'+esc(c.en)+'</option>'}).join('')+'</select></label>';
+    h+='<div class="tr"><div class="small muted">Comes from: '+(ci1?esc(ci1.from):'not chosen yet')+'</div>'+(ci1?'<p class="bn" style="margin-top:6px">'+esc(ci1.bn)+'</p><p class="small muted">Bangla wording is stored with the item.</p>':'')+(q._pre&&q._pre.text?'<p class="small muted" style="margin-top:6px">Your earlier wording is kept. It comes back if you set Answered by back to Merchant or Field agent.</p>':'')+'</div>';
+  }else{
   h+='<label class="f">Question text (English)<textarea id="qt" data-qf="text">'+esc(q.text)+'</textarea></label>';
   h+='<div class="tr"><div class="row between small muted"><span>Bangla, translated automatically when shown</span><label class="row small"><input type="checkbox" data-qf="override" '+(q.override?'checked':'')+' data-rerender> Override manually</label></div>';
   h+=q.override?'<textarea class="bn" style="margin-top:8px" id="qo" data-qf="overrideText" placeholder="Type the Bangla wording">'+esc(q.overrideText||q.bn)+'</textarea>':'<p class="bn" style="margin-top:6px">'+esc(q.bn||'স্বয়ংক্রিয় অনুবাদ এখানে দেখানো হবে')+'</p>'+(q.bn?'':'<p class="small muted">Prototype note: the translation engine is not connected, so new wording shows this notice.</p>');
-  h+='</div>';
-  h+='<div class="formgrid"><label class="f">Answer type<select data-qf="type" data-rerender>'+QTYPES.map(function(t){return '<option value="'+t[0]+'" '+(q.type===t[0]?'selected':'')+'>'+t[1]+'</option>'}).join('')+'</select></label>';
+  h+='</div>';}
+  h+='<div class="formgrid"><label class="f">Answer type<select data-qf="type" data-rerender '+(q.source==='system'?'disabled':'')+'>'+QTYPES.map(function(t){return '<option value="'+t[0]+'" '+(q.type===t[0]?'selected':'')+'>'+t[1]+'</option>'}).join('')+'</select></label>';
   h+='<div><h3 style="margin-bottom:6px">Answered by</h3><div class="seg" role="group">'+['merchant','agent','system'].map(function(x){return '<button data-act="src" data-v="'+x+'" aria-pressed="'+(q.source===x)+'">'+srcLabel(x)+'</button>'}).join('')+'</div></div>';
-  h+='<label class="f">Who may enter the answer<select data-qf="who" data-rerender '+(q.source!=='merchant'?'disabled':'')+'><option value="merchant" '+(q.who==='merchant'?'selected':'')+'>Merchant only</option><option value="either" '+(q.who==='either'?'selected':'')+'>Merchant, or agent for them</option><option value="agent" '+(q.who==='agent'?'selected':'')+'>Agent only</option></select><span class="hint">'+(q.source==='merchant'?(q.who==='merchant'?'The agent cannot type this. The merchant confirms it themselves.':q.who==='either'?'If an agent keys it in, the merchant confirms on the device and it is stored as self-reported.':'Only the agent can enter it.'):q.source==='agent'?'Agent-observed: recorded from the agent\'s own observation.':'Filled from platform data. Nobody types it.')+'</span></label>';
+  h+='<label class="f">Who may enter the answer<select data-qf="who" data-rerender '+(q.source!=='merchant'?'disabled':'')+'><option value="merchant" '+(q.who==='merchant'?'selected':'')+'>Merchant only</option><option value="either" '+(q.who==='either'?'selected':'')+'>Merchant, or agent for them</option><option value="agent" '+(q.who==='agent'?'selected':'')+'>'+(q.source==='system'?'Platform data (nobody types it)':'Agent only')+'</option></select><span class="hint">'+(q.source==='merchant'?(q.who==='merchant'?'The agent cannot type this. The merchant confirms it themselves.':q.who==='either'?'If an agent keys it in, the merchant confirms on the device and it is stored as self-reported.':'Only the agent can enter it.'):q.source==='agent'?'Agent-observed: recorded from the agent\'s own observation.':'Filled from platform data. Nobody types it.')+'</span></label>';
   h+='<div style="display:flex;flex-direction:column;gap:8px;justify-content:center"><label class="row"><input type="checkbox" data-qf="required" '+(q.required?'checked':'')+' data-rerender> Required</label><label class="row"><input type="checkbox" data-qf="scored" '+(q.scored?'checked':'')+' '+(scoreable(q)?'':'disabled')+' data-rerender> Counts toward the score</label><label class="row"><input type="checkbox" data-qf="suggest" '+(q.suggest?'checked':'')+' '+((q.type==='consent'||q.source!=='merchant')?'disabled':'')+' data-rerender> Suggest last round\'s answer</label></div></div>';
   if(isChoice(q)||q.type==='multi'||q.type==='group'||q.type==='amountpurpose'){
     h+='<div><h3 style="margin-bottom:6px">'+(q.type==='group'?'Lender types':q.type==='amountpurpose'?'Purposes':'Answer options')+'</h3>'+q.options.map(function(o,i){return '<div class="row" style="margin-bottom:6px"><input type="text" value="'+esc(o.en)+'" data-opt="'+i+'" data-field="en" aria-label="Option '+(i+1)+'"><button class="btn sm danger" data-act="delopt" data-v="'+i+'" aria-label="Remove option">Remove</button></div>'}).join('')+'<button class="btn sm" data-act="addopt">Add option</button></div>';
@@ -481,7 +497,7 @@ function previewQ(q,lang,chan,n){
   else if(q.type==='photo')h+='<div class="fake '+cls+'" style="text-align:center;padding:22px">'+(bn?'ছবি তুলুন':'Take photo')+'</div><div class="small muted '+cls+'">'+(bn?'অবস্থান স্বয়ংক্রিয়ভাবে নেওয়া হবে':'Location captured automatically')+'</div>';
   else if(q.type==='group'){h+='<div class="fake '+cls+'">'+(bn?'ঋণদাতার ধরন':'Type of lender')+'</div><div class="fake">৳ '+(bn?'বাকি':'owed')+'</div><div class="fake">৳ '+(bn?'মাসিক কিস্তি':'monthly repayment')+'</div><div class="small '+cls+'" style="color:var(--accent)">+ '+(bn?'আরেকটি ঋণ যোগ করুন':'Add another loan')+'</div>'}
   else if(q.type==='amountpurpose'){h+='<div class="fake">৳</div>'+q.options.map(function(o){return '<div class="opt '+cls+'">'+esc(otxt(o,lang))+'</div>'}).join('')}
-  else if(q.type==='derived')h+='<div class="fake '+cls+'">'+(bn?'প্ল্যাটফর্ম ডেটা থেকে স্বয়ংক্রিয়ভাবে দেখানো হবে':'Shown automatically from platform data')+'</div>';
+  else if(q.type==='derived'){var cp=catItem(q.field);h+='<div class="fake '+cls+'">'+(cp?(bn?'প্ল্যাটফর্ম ডেটা থেকে স্বয়ংক্রিয়ভাবে (নমুনা): ':'From platform data (sample): ')+esc(cp.sample):(bn?'কোনো ডেটা আইটেম বাছাই করা হয়নি':'No data item chosen yet'))+'</div>'+(cp?'<div class="small muted '+cls+'">'+(bn?'উৎস: ':'Source: ')+esc(cp.from)+'. '+(bn?'কেউ টাইপ করেন না।':'Nobody types it.')+'</div>':'')}
   if(q.showIf){var p=qById(q.showIf.q);if(p)h+='<div class="small muted">'+(bn?'শুধু দেখানো হয় যদি: ':'Shown only if: ')+esc(p.text.slice(0,34))+' = '+esc((p.options.filter(function(o){return o.code===q.showIf.val})[0]||{en:q.showIf.val}).en)+'</div>'}
   return h+entryNote(q,lang,chan)+suggestNote(q,lang)+'</div>';
 }
@@ -548,10 +564,20 @@ function act(a,d,el){
     case 'aud':if(s.audienceType!==d.v&&edited()){S.pendingAud=d.v;render();break}
     case 'audGo':S.pendingAud=null;if(s.audienceType!==d.v){var emp=d.v==='employees';var keep=mkSurvey(d.v);s.audienceType=d.v;s.questions=keep.questions;s.scoring=keep.scoring;s.audience=keep.audience;s.settings.consent=keep.settings.consent;s.team=keep.team;s.name=keep.name;s.purpose=keep.purpose;S.selQ=s.questions[0].id;S.prevChan=emp?'agent':'merchant';toast(emp?'Switched to an employee survey. A check-in question set was loaded.':'Switched to a merchant survey. The merchant assessment template was loaded.');render()}break;
     case 'selq':S.selQ=d.v;render();break;
-    case 'addq':logA('Questions edited');var t=$('#newtype').value,id='q'+(Date.now()%100000);s.questions.push({id:id,text:'New question: write the wording here',bn:'',type:t,source:t==='photo'?'agent':'merchant',who:t==='photo'?'agent':'either',required:false,showIf:null,suggest:false,scored:false,weight:0,reqScored:false,options:(t==='choice'||t==='rating3'||t==='multi')?[opt('a','Option A','',0),opt('b','Option B','',0)]:[],ranges:[],override:false,overrideText:''});S.selQ=id;render();break;
+    case 'addq':logA('Questions edited');var t=$('#newtype').value,id='q'+(Date.now()%100000);if(t.indexOf('data:')===0){var ci0=catItem(t.slice(5));s.questions.push({id:id,text:ci0.en,bn:ci0.bn,type:'derived',source:'system',field:ci0.id,who:'agent',required:false,showIf:null,suggest:false,scored:false,weight:0,reqScored:false,options:[],ranges:[],override:false,overrideText:''});S.selQ=id;render();break}s.questions.push({id:id,text:'New question: write the wording here',bn:'',type:t,source:t==='photo'?'agent':'merchant',who:t==='photo'?'agent':'either',required:false,showIf:null,suggest:false,scored:false,weight:0,reqScored:false,options:(t==='choice'||t==='rating3'||t==='multi')?[opt('a','Option A','',0),opt('b','Option B','',0)]:[],ranges:[],override:false,overrideText:''});S.selQ=id;render();break;
     case 'delq':logA('Questions edited');var i=s.questions.indexOf(sel());if(s.questions.length&&i>-1){s.questions.splice(i,1);S.selQ=(s.questions[Math.max(0,i-1)]||{}).id;render()}break;
     case 'mv':logA('Questions edited');var j=s.questions.indexOf(sel()),k=j+(+d.v);if(k>=0&&k<s.questions.length){var tmp=s.questions[j];s.questions[j]=s.questions[k];s.questions[k]=tmp;render()}break;
-    case 'src':logA('Questions edited');var q=sel();q.source=d.v;q.who=d.v==='merchant'?'either':d.v==='agent'?'agent':'agent';if(d.v!=='merchant')q.suggest=false;render();break;
+    case 'src':logA('Questions edited');var q=sel();
+      if(d.v==='system'&&q.source!=='system'){
+        q._pre={text:q.text,bn:q.bn,type:q.type,options:q.options,required:q.required,scored:q.scored,weight:q.weight,suggest:q.suggest,override:q.override,overrideText:q.overrideText,ranges:q.ranges,reqScored:q.reqScored};
+        q.source='system';q.type='derived';q.field=q.field||'';q.required=false;q.scored=false;q.reqScored=false;q.suggest=false;q.who='agent';
+        var cs=catItem(q.field);if(cs){q.text=cs.en;q.bn=cs.bn}
+      }else if(d.v!=='system'&&q.source==='system'){
+        if(q._pre){var pp=q._pre;q.text=pp.text;q.bn=pp.bn;q.type=pp.type;q.options=pp.options;q.required=pp.required;q.scored=pp.scored;q.weight=pp.weight;q.suggest=pp.suggest;q.override=pp.override;q.overrideText=pp.overrideText;q.ranges=pp.ranges;q.reqScored=pp.reqScored;q._pre=null}
+        else if(q.type==='derived')q.type='text';
+        q.field=null;q.source=d.v;q.who=d.v==='merchant'?'either':'agent';if(d.v!=='merchant')q.suggest=false;
+      }else{q.source=d.v;q.who=d.v==='merchant'?'either':'agent';if(d.v!=='merchant')q.suggest=false}
+      render();break;
     case 'addopt':var q2=sel();q2.options.push(opt('o'+(q2.options.length+1),'New option','',0));render();break;
     case 'delopt':var q3=sel();q3.options.splice(+d.v,1);render();break;
     case 'scoreToggle':s.scoring.on=el.checked;scoreEdited();render();break;
@@ -608,6 +634,8 @@ document.addEventListener('change',function(e){
   if(t.dataset.qf){
     var q=sel(),f=t.dataset.qf,v=t.type==='checkbox'?t.checked:t.value;
     if(f==='showIf'){q.showIf=v?{q:v.split(':')[0],val:v.split(':')[1]}:null}
+    else if(f==='field'){q.field=v;var cf=catItem(v);if(cf){q.text=cf.en;q.bn=cf.bn;q.type='derived';q.override=false}}
+    else if(f==='type'&&v==='derived'&&q.source!=='system'){act('src',{v:'system'},null);return}
     else if(f==='type'){q.type=v;if(!scoreable(q)){q.scored=false;}if((v==='choice'||v==='rating3'||v==='multi')&&!q.options.length)q.options=[opt('a','Option A','',0),opt('b','Option B','',0)]}
     else if(f==='override'){q.override=v;if(v&&!q.overrideText)q.overrideText=q.bn||''}
     else q[f]=v;logA('Questions edited');
