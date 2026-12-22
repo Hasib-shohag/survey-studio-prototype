@@ -117,6 +117,34 @@ tr:last-child td{border-bottom:0}
 .kv dt{color:var(--muted)}.kv dd{margin:0;overflow-wrap:anywhere}
 .ok-icon{width:44px;height:44px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;font-size:22px;font-weight:700}
 .mini{width:70px}
+.helpbox{background:var(--accent-soft);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:0 0 14px;color:var(--ink)}
+.helpbox ul{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
+button.pill{font:inherit;font-size:12px}
+.steps{scrollbar-width:thin;max-width:100%;-webkit-overflow-scrolling:touch}
+.sdotw{display:inline-flex;margin-left:6px}
+.sdot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.sdot.error{background:var(--bad)}.sdot.warn{background:var(--warn)}
+details.grp{border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+details.grp>summary{cursor:pointer;padding:10px 12px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary::after{content:"+";color:var(--muted);font-weight:400}
+details.grp[open]>summary::after{content:"\2212"}
+details.grp>.gbody{padding:0 12px 12px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.qtools{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid var(--soft);flex-wrap:wrap}
+.qtools input{flex:1 1 120px;min-width:0}
+.qtools select{width:auto;flex:0 1 auto}
+.qlist{max-height:380px;overflow:auto}
+.q[draggable="true"]{cursor:grab}
+.q.dragging{opacity:.45}
+.q.dragover{box-shadow:inset 0 3px 0 var(--accent)}
+.tagsample{display:inline-block;border:1px dashed var(--line);border-radius:4px;padding:0 6px;font-size:11px;color:var(--muted);margin-left:6px;font-weight:500;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;vertical-align:middle}
+.minimeter{height:6px;border-radius:99px;background:var(--soft);overflow:hidden;margin-top:6px}
+.minimeter>i{display:block;height:100%;background:var(--accent)}
+.kbd{border:1px solid var(--line);border-radius:4px;padding:0 5px;font-family:var(--mono);font-size:11px;background:var(--surface)}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,340px));gap:18px;justify-content:center;margin-bottom:14px}
+.grid2.single{grid-template-columns:minmax(0,1fr)}
+@media(max-width:760px){.duo{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.qlist{max-height:300px}}
 hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 .rngrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 70px 30px;gap:8px;align-items:center}
 .optrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 70px 30px;gap:8px;align-items:center}
@@ -189,7 +217,7 @@ function mkSurvey(kind){
   };
 }
 
-var S={view:'workspace',step:1,role:'author',filter:'all',selQ:'q1',prevLang:'en',prevChan:'merchant',s:null,published:null,rows:[],sample:{},policy:'scoringOrConsent',sampleConsent:true};
+var S={qOpen:{wording:true,who:false,rules:false},qSearch:'',qFilter:'all',lpLang:'en',lpChan:'merchant',showKeys:false,view:'workspace',step:1,role:'author',filter:'all',selQ:'q1',prevLang:'en',prevChan:'merchant',s:null,published:null,rows:[],sample:{},policy:'scoringOrConsent',sampleConsent:true};
 S.rows=[
  {id:'SVY-2026-0398',name:'Merchant Business and Financing Assessment, Round 1',aud:'Merchants',status:'closed',team:'Risk',v:2,resp:'14,820',upd:'12 Dec 2026',kind:'merchants'},
  {id:'SVY-2026-0411',name:'Field Check-in on Merchant Conditions: December',aud:'Employees',status:'live',team:'Research',v:1,resp:'804',upd:'18 Dec 2026',kind:'employees'},
@@ -212,7 +240,8 @@ function scoreable(q){return isChoice(q)||isNumeric(q)}
 function toast(msg){var t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(function(){t.hidden=true},3200)}
 function stamp(){var d=new Date();return TODAY+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
 function who(){return S.role==='approver'?'Approver, Risk team':'Author and analyst, Risk team'}
-function logA(txt){var s=S.s;if(!s)return;s.audit=s.audit||[];var l=s.audit[s.audit.length-1];if(l&&l.txt===txt&&l.who===who())return;s.audit.push({t:stamp(),who:who(),txt:txt})}
+function withdrawApproval(){var s=S.s;if(!s)return;if(s.approval==='approved'||s.approval==='pending'){s.approval='none';s.audit=s.audit||[];s.audit.push({t:stamp(),who:who(),txt:'Approval withdrawn: the survey changed after it was submitted'})}}
+function logA(txt){var s=S.s;if(!s)return;s.audit=s.audit||[];if(/^(Questions edited|Scoring changed|Audience or channels changed)/.test(txt))withdrawApproval();var l=s.audit[s.audit.length-1];if(l&&l.txt===txt&&l.who===who())return;s.audit.push({t:stamp(),who:who(),txt:txt})}
 function scoringLabel(){var s=cur();return 'scoring version '+s.scoringVer+(s.published&&!s.scoringBumped?' (live)':' (draft)')}
 function scoreEdited(){var s=cur();if(!s)return;if(s.published&&!s.scoringBumped){s.scoringVer++;s.scoringBumped=true}logA('Scoring changed ('+scoringLabel()+')')}
 function auditHtml(){var a=(S.s&&S.s.audit)||[];return '<h2>Activity</h2><p class="small muted" style="margin:4px 0 8px">Every change is recorded with who and when.</p>'+(a.length?a.slice().reverse().map(function(x){return '<div class="row small" style="gap:10px;align-items:flex-start;padding:4px 0;border-bottom:1px solid var(--soft)"><span class="mono muted" style="min-width:118px">'+x.t+'</span><span class="grow">'+esc(x.txt)+' <span class="muted">by '+esc(x.who)+'</span></span></div>'}).join(''):'<p class="small muted">No activity yet.</p>')}
@@ -261,7 +290,7 @@ function audience(){
   var base=(a.roles.indexOf('agent')>-1?1500:0)+(a.roles.indexOf('manager')>-1?120:0);
   var fr2=TERR.filter(function(t){return a.terr.indexOf(t.id)>-1}).reduce(function(x,t){return x+t.n},0)/TOTAL;
   count=Math.round(base*fr2);
-  return{count:count,noAgent:0,app:0,agentOnly:0,reach:a.channels.agent?count:0};
+  return{count:count,noAgent:0,app:0,agentOnly:0,unreach:0,reach:a.channels.agent?count:0};
 }
 
 /* ---------- Validation ---------- */
@@ -323,10 +352,10 @@ function render(){
 }
 function wsView(){
   var rows=S.rows.filter(function(r){return S.filter==='all'||r.status===S.filter});
-  var h='<div class="row between" style="margin-bottom:14px"><div><h1>Surveys</h1><p class="muted">Create, score, target and publish without engineering. Sample data.</p></div><div class="row"><button class="btn" data-act="createBlank">Start blank</button><button class="btn primary" data-act="create" data-v="merchants">Create from template</button></div></div>';
+  var h='<div class="row between" style="margin-bottom:14px"><div><h1>Surveys '+sampleTag()+'</h1><p class="muted">Create, score, target and publish without engineering. Sample data.</p></div><div class="row"><button class="btn" data-act="createBlank">Start blank</button><button class="btn primary" data-act="create" data-v="merchants">Create from template</button></div></div>';
   h+='<div class="chips" style="margin-bottom:12px">'+[['all','All'],['draft','Draft'],['await','Awaiting approval'],['sched','Scheduled'],['live','Live'],['closed','Closed']].map(function(c){return '<button class="chip" data-act="filter" data-v="'+c[0]+'" aria-pressed="'+(S.filter===c[0])+'">'+c[1]+'</button>'}).join('')+'</div>';
   if(S.role==='approver'){var n=S.rows.filter(function(r){return r.status==='await'}).length;h+='<div class="banner '+(n?'warn':'')+'" style="margin-bottom:12px">'+(n?'<b>'+n+' survey(s) waiting for your approval.</b> Open the row and approve to schedule it.':'No surveys are waiting for approval.')+'</div>'}
-  h+='<div class="card tblwrap"><table><thead><tr><th>Survey</th><th>Audience</th><th>Status</th><th>Team</th><th>Version</th><th>Responses</th><th>Updated</th><th></th></tr></thead><tbody>';
+  h+='<div class="card tblwrap"><table><thead><tr><th>Survey</th><th>Audience</th><th>Status</th><th>Team</th><th>Version</th><th>Responses '+sampleTag()+'</th><th>Updated</th><th></th></tr></thead><tbody>';
   rows.forEach(function(r){
     h+='<tr><td style="min-width:260px"><div style="font-weight:500">'+esc(r.name)+'</div><div class="mono small muted">'+r.id+'</div></td><td>'+r.aud+'</td><td><span class="pill '+r.status+'">'+STATUSLABEL[r.status]+'</span></td><td>'+r.team+'</td><td class="mono">v'+r.v+'</td><td class="mono">'+r.resp+'</td><td class="muted">'+r.upd+'</td><td style="white-space:nowrap">';
     if(r.status==='await'&&S.role==='approver')h+='<button class="btn sm primary" data-act="approveRow" data-v="'+r.id+'">Approve</button> ';
@@ -338,13 +367,83 @@ function wsView(){
   return h+'</tbody></table></div><p class="small muted" style="margin-top:10px">Relaunch copies a survey into a new round with its own audience. Previous answers are suggested, one tap each.</p>';
 }
 var STEPS=['Basics','Questions','Scoring','Audience','Settings','Preview','Review'];
+var HELP={
+ 1:['Name the survey, say who answers it, and write the purpose. Approvers read the purpose, so keep it to one or two sentences.'],
+ 2:['Add questions on the left, then edit the selected one on the right.','Answered by decides who gives the answer. Merchant: in the app, or an agent keys it in and the merchant confirms. Field agent: the agent\'s own observation. System: comes from company data and nobody types it.','Use "Show this question only if" for follow-ups, for example rent only if the shop is rented.'],
+ 3:['Scoring is optional. Switch it on, then: 1) add the questions that count, 2) give points to each answer or range, 3) set a weight. A higher weight means that question moves the score more.','Try answers in the sample on the right and watch the score move. The checklist below shows what is still missing.'],
+ 4:['Choose who receives the survey, then how they answer. The count updates as you change filters.','"Cannot be reached" counts merchants with no app and no assigned agent.'],
+ 5:['Set the dates and whether consent is asked first. Approval rules for your team are set by an admin and cannot be changed here.'],
+ 6:['This is what the respondent sees. Switch language and app to check each version.'],
+ 7:['Red items block publishing and each has a Fix button. Surveys with scoring or consent need a second person to approve before they go live.']
+};
+function helpStrip(step){
+  if(S.hideHelp)return '<div style="margin-bottom:8px"><button class="btn ghost sm" data-act="toggleHelp">Show tips</button><button class="btn ghost sm" data-act="toggleKeys">Shortcuts</button></div>';
+  return '<div class="helpbox"><div class="row between"><b>How this step works</b><span class="row" style="gap:4px"><button class="btn ghost sm" data-act="toggleKeys">Shortcuts</button><button class="btn ghost sm" data-act="toggleHelp">Hide tips</button></span></div><ul>'+(HELP[step]||[]).map(function(x){return '<li class="small">'+esc(x)+'</li>'}).join('')+'</ul></div>';
+}
+function chkText(V){var e=V.filter(function(x){return x.level==='error'});return e.length?(e.length===1?'1 to fix: ':e.length+' to fix, first: ')+e[0].label:'Ready to review'}
+function srcHelp(s){return s==='merchant'?'The merchant answers in their app, or an agent keys it in for them and the merchant confirms.':s==='agent'?'Recorded from the agent\'s own observation, for example a photo or stock level.':'Comes from company data. Nobody types it.'}
+function shareNum(q){var w=scoredQs().reduce(function(x,y){return x+(+y.weight||0)},0);return w>0?Math.round((+q.weight||0)/w*100):0}
+function shareText(q){return 'Highest points: '+maxPts(q)+'. With weight '+(+q.weight||0)+', this question is about '+shareNum(q)+'% of the score.'}
+function scoreChecklist(){
+  var s=cur(),sc=scoredQs(),wsum=sc.reduce(function(x,q){return x+(+q.weight||0)},0),probs=0;
+  sc.forEach(function(q){var n=isChoice(q)?q.options.filter(function(o){return +o.pts>0}).length:q.ranges.length;if(!n||rangeIssues(q).length)probs++});
+  var items=[
+    {ok:s.audienceType!=='merchants'||s.settings.consent,t:'Consent is on (a scored merchant survey needs it)',fix:5},
+    {ok:sc.length>0,t:'At least one question counts toward the score'},
+    {ok:wsum>0,t:'Weights add up to more than zero (now '+wsum+')'},
+    {ok:sc.length>0&&probs===0,t:'Every scored question has points or ranges, with no overlap'}
+  ];
+  return '<div class="card pad" id="schk"><h3 style="margin-bottom:6px">Needed before you can publish a scored survey</h3>'+items.map(function(i){return '<div class="row small" style="gap:8px;padding:2px 0"><span class="dot '+(i.ok?'ok':'error')+'">'+(i.ok?'&#10003;':'!')+'</span><span class="grow">'+i.t+'</span>'+(!i.ok&&i.fix?'<button class="btn sm" data-act="step" data-v="'+i.fix+'">Fix</button>':'')+'</div>'}).join('')+'</div>';
+}
+function sampleTag(){return '<span class="tagsample">Sample data</span>'}
+function stepCounts(V){var c={};for(var i=1;i<=7;i++)c[i]={e:0,w:0};V.forEach(function(x){if(x.level==='ok')return;var st=x.step||7;if(!c[st])st=7;c[st][x.level==='error'?'e':'w']++});return c}
+function dotHtml(c,st){if(st===7||!c)return '';return c.e?'<span class="sdot error" aria-hidden="true"></span>':c.w?'<span class="sdot warn" aria-hidden="true"></span>':''}
+function stepLabel(n,c,st){if(st===7||!c)return n;return n+(c.e?', '+c.e+' problem'+(c.e>1?'s':''):c.w?', '+c.w+' warning'+(c.w>1?'s':''):'')}
+function nextLabel(c){return 'Next: '+STEPS[S.step]+(c&&c.e?' ('+c.e+' to fix here)':'')}
+function hintText(c){return (c&&c.e||0)+' to fix on this step'}
+function refreshDots(V){
+  var SC=stepCounts(V);
+  [].forEach.call(document.querySelectorAll('.steps button[data-v]'),function(b){var st=+b.dataset.v;b.setAttribute('aria-label',stepLabel(STEPS[st-1],SC[st],st));var w=b.querySelector('.sdotw');if(w)w.innerHTML=dotHtml(SC[st],st)});
+  var nb=$('#nextbtn');if(nb)nb.textContent=nextLabel(SC[S.step]);
+  var nh=$('#nexthint');if(nh){nh.hidden=!SC[S.step].e;nh.textContent=hintText(SC[S.step])}
+}
+function keysBox(){return S.showKeys?'<div class="helpbox" id="keysbox"><b>Keyboard shortcuts</b><ul><li class="small"><span class="kbd">Alt</span> + <span class="kbd">&rarr;</span> next step, <span class="kbd">Alt</span> + <span class="kbd">&larr;</span> previous step</li><li class="small"><span class="kbd">?</span> show or hide this box (when you are not typing in a field)</li><li class="small"><span class="kbd">Enter</span> on a highlighted question opens it</li></ul></div>':''}
+function qMatch(q){
+  var f=S.qFilter||'all',t=(S.qSearch||'').trim().toLowerCase();
+  if(t&&String(q.text||'').toLowerCase().indexOf(t)<0)return false;
+  if(f==='merchant'||f==='agent'||f==='system')return q.source===f;
+  if(f==='scored')return !!q.scored;
+  if(f==='required')return !!q.required;
+  return true;
+}
+function qFiltered(){return !!((S.qSearch||'').trim())||(S.qFilter||'all')!=='all'}
+function qTools(){return '<div class="qtools"><input type="text" id="qsearch" data-qsearch="1" placeholder="Search questions" aria-label="Search questions" value="'+esc(S.qSearch||'')+'"><select id="qfilter" data-qfilter="1" aria-label="Filter questions">'+[['all','All'],['merchant','Merchant'],['agent','Field agent'],['system','System'],['scored','Scored'],['required','Required']].map(function(o){return '<option value="'+o[0]+'" '+((S.qFilter||'all')===o[0]?'selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></div>'}
+function grpOpen(id,title){return '<details class="grp" data-grp="'+id+'"'+(S.qOpen[id]?' open':'')+'><summary>'+title+'</summary><div class="gbody">'}
+function grpClose(){return '</div></details>'}
+function livePvBody(){
+  var s=cur(),q=sel();if(!q)return '';
+  var lang=S.lpLang||'en',chan=s.audienceType==='merchants'?(S.lpChan||'merchant'):'agent',bn=lang==='bn',idx=s.questions.indexOf(q)+1;
+  var body=(chan==='merchant'&&q.source!=='merchant')?'<div class="banner small '+(bn?'bn':'')+'">'+(bn?'মার্চেন্টরা এই প্রশ্নটি দেখেন না। ফিল্ড এজেন্ট বা প্ল্যাটফর্ম এটি পূরণ করে।':'Merchants do not see this question. The field agent or the platform fills it.')+'</div>':previewQ(q,lang,chan,idx);
+  return '<div class="phone"><div class="bar"><span>'+(bn?'সার্ভে':'Survey')+'</span><span class="small">'+(chan==='agent'?(bn?'ফিল্ড এজেন্ট':'Field agent'):(bn?'মার্চেন্ট অ্যাপ':'Merchant app'))+'</span></div><div class="body">'+body+'</div></div>';
+}
+function livePreview(){
+  var s=cur();if(!sel())return '';
+  var lang=S.lpLang||'en',mer=s.audienceType==='merchants',chan=mer?(S.lpChan||'merchant'):'agent';
+  return '<div class="card pad" id="livepv"><div class="row between" style="margin-bottom:8px"><h3>Live preview</h3><div class="row" style="gap:6px"><div class="seg" role="group" aria-label="Preview language"><button data-act="lplang" data-v="en" aria-pressed="'+(lang==='en')+'">EN</button><button class="bn" data-act="lplang" data-v="bn" aria-pressed="'+(lang==='bn')+'">বাং</button></div><div class="seg" role="group" aria-label="Preview app"><button data-act="lpchan" data-v="merchant" aria-pressed="'+(chan==='merchant')+'" '+(mer?'':'disabled')+'>Merchant</button><button data-act="lpchan" data-v="agent" aria-pressed="'+(chan==='agent')+'">Agent</button></div></div></div><div id="livepvbody">'+livePvBody()+'</div></div>';
+}
+function refreshLive(){var b=$('#livepvbody');if(b)b.innerHTML=livePvBody()}
+function moveQ(fromId,toId){
+  var s=cur(),a=s.questions,ids=a.map(function(x){return x.id}),i=ids.indexOf(fromId),j=ids.indexOf(toId);
+  if(i<0||j<0||i===j)return false;
+  logA('Questions edited');var it=a.splice(i,1)[0];a.splice(j,0,it);S.selQ=it.id;render();return true;
+}
 function wizView(){
   var s=cur(),V=validate(),errs=V.filter(function(x){return x.level==='error'}).length;
   var h='<div class="row between"><div class="row" style="gap:10px"><button class="btn ghost" data-act="home">&larr; Surveys</button><div><h1 style="font-size:18px">'+esc(s.name||'Untitled survey')+'</h1><span class="small muted">Version '+s.version+' &middot; Draft saved &middot; '+(s.audienceType==='merchants'?'Merchant survey':'Employee survey')+'</span></div></div>';
-  h+='<span class="pill '+(errs?'await':'live')+'" id="chk">'+(errs?errs+' to fix before publishing':'Ready to review')+'</span></div>';
-  h+='<div class="steps" role="tablist">'+STEPS.map(function(n,i){var st=i+1;return '<button data-act="step" data-v="'+st+'" '+(S.step===st?'aria-current="step"':'')+' class="'+(st<S.step?'done':'')+'"><span class="n">'+(st<S.step?'&#10003;':st)+'</span>'+n+'</button>'}).join('')+'</div>';
-  h+=[stepBasics,stepQuestions,stepScoring,stepAudience,stepSettings,stepPreview,stepReview][S.step-1](V);
-  h+='<div class="actions"><button class="btn" data-act="back" '+(S.step===1?'disabled':'')+'>Back</button><div class="row"><span class="small muted">Changes save automatically</span>'+(S.step<7?'<button class="btn primary" data-act="next">Next: '+STEPS[S.step]+'</button>':'')+'</div></div>';
+  h+='<button class="pill '+(errs?'await':'live')+'" id="chk" data-act="goReview" style="border:0;cursor:pointer" title="Click to open the Review step">'+esc(chkText(V))+'</button></div>';
+  var SC=stepCounts(V);h+='<div class="steps" role="tablist">'+STEPS.map(function(n,i){var st=i+1;return '<button data-act="step" data-v="'+st+'" '+(S.step===st?'aria-current="step"':'')+' aria-label="'+esc(stepLabel(n,SC[st],st))+'" class="'+(st<S.step?'done':'')+'"><span class="n">'+(st<S.step?'&#10003;':st)+'</span>'+n+'<span class="sdotw">'+dotHtml(SC[st],st)+'</span></button>'}).join('')+'</div>';
+  h+=helpStrip(S.step);h+=keysBox();h+=[stepBasics,stepQuestions,stepScoring,stepAudience,stepSettings,stepPreview,stepReview][S.step-1](V);
+  h+=(S.step<7?'<p class="small" id="nexthint" style="color:var(--bad);text-align:right;margin-top:10px" '+(SC[S.step].e?'':'hidden')+'>'+hintText(SC[S.step])+'</p>':'');h+='<div class="actions"><button class="btn" data-act="back" '+(S.step===1?'disabled':'')+'>Back</button><div class="row"><span class="small muted">Changes save automatically</span>'+(S.step<7?'<button class="btn primary" id="nextbtn" data-act="next">'+esc(nextLabel(SC[S.step]))+'</button>':'')+'</div></div>';
   return h;
 }
 function stepBasics(){
@@ -357,17 +456,21 @@ function stepBasics(){
 }
 function typeLabel(t){return (QTYPES.filter(function(x){return x[0]===t})[0]||[0,t])[1]}
 function qListHtml(){
-  var s=cur();
-  return s.questions.map(function(q,i){
-    return '<div class="q" role="option" data-act="selq" data-v="'+q.id+'" aria-selected="'+(q.id===S.selQ)+'" tabindex="0"><span class="no">'+(i+1)+'</span><div class="t">'+esc(q.text||'(no text)')+'<div class="meta"><span class="tag '+q.source+'">'+srcLabel(q.source)+'</span><span class="tag plain">'+typeLabel(q.type)+'</span>'+(q.required?'<span class="tag plain">Required</span>':'')+(q.scored?'<span class="tag plain">Scored</span>':'')+(q.showIf?'<span class="tag plain">Conditional</span>':'')+'</div></div><span class="small muted mono">'+q.id+'</span></div>';
+  var s=cur(),filt=qFiltered(),shown=0;
+  var html=s.questions.map(function(q,i){
+    if(!qMatch(q))return '';shown++;
+    return '<div class="q" role="option" data-act="selq" data-v="'+q.id+'" aria-selected="'+(q.id===S.selQ)+'" tabindex="0" '+(filt?'':'draggable="true" title="Drag to reorder"')+'><span class="no">'+(i+1)+'</span><div class="t">'+esc(q.text||'(no text)')+'<div class="meta"><span class="tag '+q.source+'">'+srcLabel(q.source)+'</span><span class="tag plain">'+typeLabel(q.type)+'</span>'+(q.required?'<span class="tag plain">Required</span>':'')+(q.scored?'<span class="tag plain">Scored</span>':'')+(q.showIf?'<span class="tag plain">Conditional</span>':'')+'</div></div><span class="small muted mono">'+q.id+'</span></div>';
   }).join('');
+  if(!shown)html='<div class="small muted" style="padding:16px">No questions match. Clear the search or choose All.</div>';
+  else if(filt)html+='<div class="small muted" style="padding:8px 12px">Showing '+shown+' of '+s.questions.length+'. Reordering is off while a filter is on.</div>';
+  return html;
 }
 function stepQuestions(){
   var s=cur(),q=sel(),idx=s.questions.indexOf(q);
-  var h='<div class="grid2"><div class="card"><div class="sectionhead"><h2>Questions ('+s.questions.length+')</h2><div class="row"><select id="newtype" style="width:auto">'+QTYPES.filter(function(t){return t[0]!=='derived'}).map(function(t){return '<option value="'+t[0]+'">'+t[1]+'</option>'}).join('')+'<optgroup label="From platform data (nobody types these)">'+CATALOG.map(function(c){return '<option value="data:'+c.id+'">'+esc(c.en)+'</option>'}).join('')+'</optgroup></select><button class="btn sm primary" data-act="addq">Add question</button></div></div><div class="qlist" id="qlist" role="listbox">'+qListHtml()+'</div></div>';
+  var h='<div class="grid2"><div style="display:flex;flex-direction:column;gap:18px;min-width:0"><div class="card"><div class="sectionhead"><h2>Questions ('+s.questions.length+')</h2><div class="row"><select id="newtype" style="width:auto">'+QTYPES.filter(function(t){return t[0]!=='derived'}).map(function(t){return '<option value="'+t[0]+'">'+t[1]+'</option>'}).join('')+'<optgroup label="From platform data (nobody types these)">'+CATALOG.map(function(c){return '<option value="data:'+c.id+'">'+esc(c.en)+'</option>'}).join('')+'</optgroup></select><button class="btn sm primary" data-act="addq">Add question</button></div></div>'+qTools()+'<div class="qlist" id="qlist" role="listbox">'+qListHtml()+'</div></div>'+livePreview()+'</div>';
   if(!q)return h+'<div class="card pad">Select a question.</div></div>';
   var prior=s.questions.slice(0,idx).filter(isChoice);
-  h+='<div class="card"><div class="sectionhead"><h2>Question '+(idx+1)+'</h2><div class="row"><button class="btn sm" data-act="mv" data-v="-1" '+(idx===0?'disabled':'')+'>Move up</button><button class="btn sm" data-act="mv" data-v="1" '+(idx===s.questions.length-1?'disabled':'')+'>Move down</button><button class="btn sm danger" data-act="delq">Delete</button></div></div><div class="pad" style="display:flex;flex-direction:column;gap:14px">';
+  h+='<div class="card"><div class="sectionhead"><h2>Question '+(idx+1)+'</h2><div class="row"><button class="btn sm" data-act="mv" data-v="-1" '+(idx===0?'disabled':'')+'>Move up</button><button class="btn sm" data-act="mv" data-v="1" '+(idx===s.questions.length-1?'disabled':'')+'>Move down</button><button class="btn sm danger" data-act="delq">Delete</button></div></div><div class="pad" style="display:flex;flex-direction:column;gap:14px">';h+=grpOpen('wording','Wording');
   if(q.source==='system'){
     var ci1=catItem(q.field);
     h+='<label class="f">Platform data item<span class="hint">Pick from the data your engineers have made available. The wording and the data source are fixed, so nothing is typed here.</span><select data-qf="field" data-rerender><option value="">Choose a data item...</option>'+CATALOG.map(function(c){return '<option value="'+c.id+'" '+(q.field===c.id?'selected':'')+'>'+esc(c.en)+'</option>'}).join('')+'</select></label>';
@@ -377,32 +480,32 @@ function stepQuestions(){
   h+='<div class="tr"><div class="row between small muted"><span>Bangla, translated automatically when shown</span><label class="row small"><input type="checkbox" data-qf="override" '+(q.override?'checked':'')+' data-rerender> Override manually</label></div>';
   h+=q.override?'<textarea class="bn" style="margin-top:8px" id="qo" data-qf="overrideText" placeholder="Type the Bangla wording">'+esc(q.overrideText||q.bn)+'</textarea>':'<p class="bn" style="margin-top:6px">'+esc(q.bn||'স্বয়ংক্রিয় অনুবাদ এখানে দেখানো হবে')+'</p>'+(q.bn?'':'<p class="small muted">Prototype note: the translation engine is not connected, so new wording shows this notice.</p>');
   h+='</div>';}
-  h+='<div class="formgrid"><label class="f">Answer type<select data-qf="type" data-rerender '+(q.source==='system'?'disabled':'')+'>'+QTYPES.map(function(t){return '<option value="'+t[0]+'" '+(q.type===t[0]?'selected':'')+'>'+t[1]+'</option>'}).join('')+'</select></label>';
-  h+='<div><h3 style="margin-bottom:6px">Answered by</h3><div class="seg" role="group">'+['merchant','agent','system'].map(function(x){return '<button data-act="src" data-v="'+x+'" aria-pressed="'+(q.source===x)+'">'+srcLabel(x)+'</button>'}).join('')+'</div></div>';
+  h+=grpClose()+grpOpen('who','Who answers');h+='<div class="formgrid"><label class="f">Answer type<select data-qf="type" data-rerender '+(q.source==='system'?'disabled':'')+'>'+QTYPES.map(function(t){return '<option value="'+t[0]+'" '+(q.type===t[0]?'selected':'')+'>'+t[1]+'</option>'}).join('')+'</select></label>';
+  h+='<div><h3 style="margin-bottom:6px">Answered by</h3><div class="seg" role="group">'+['merchant','agent','system'].map(function(x){return '<button data-act="src" data-v="'+x+'" aria-pressed="'+(q.source===x)+'">'+srcLabel(x)+'</button>'}).join('')+'</div><p class="small muted" style="margin-top:6px">'+srcHelp(q.source)+'</p></div>';
   h+='<label class="f">Who may enter the answer<select data-qf="who" data-rerender '+(q.source!=='merchant'?'disabled':'')+'><option value="merchant" '+(q.who==='merchant'?'selected':'')+'>Merchant only</option><option value="either" '+(q.who==='either'?'selected':'')+'>Merchant, or agent for them</option><option value="agent" '+(q.who==='agent'?'selected':'')+'>'+(q.source==='system'?'Platform data (nobody types it)':'Agent only')+'</option></select><span class="hint">'+(q.source==='merchant'?(q.who==='merchant'?'The agent cannot type this. The merchant confirms it themselves.':q.who==='either'?'If an agent keys it in, the merchant confirms on the device and it is stored as self-reported.':'Only the agent can enter it.'):q.source==='agent'?'Agent-observed: recorded from the agent\'s own observation.':'Filled from platform data. Nobody types it.')+'</span></label>';
   h+='<div style="display:flex;flex-direction:column;gap:8px;justify-content:center"><label class="row"><input type="checkbox" data-qf="required" '+(q.required?'checked':'')+' data-rerender> Required</label><label class="row"><input type="checkbox" data-qf="scored" '+(q.scored?'checked':'')+' '+(scoreable(q)?'':'disabled')+' data-rerender> Counts toward the score</label><label class="row"><input type="checkbox" data-qf="suggest" '+(q.suggest?'checked':'')+' '+((q.type==='consent'||q.source!=='merchant')?'disabled':'')+' data-rerender> Suggest last round\'s answer</label></div></div>';
-  if(isChoice(q)||q.type==='multi'||q.type==='group'||q.type==='amountpurpose'){
+  h+=grpClose()+grpOpen('rules','Rules and options');if(isChoice(q)||q.type==='multi'||q.type==='group'||q.type==='amountpurpose'){
     h+='<div><h3 style="margin-bottom:6px">'+(q.type==='group'?'Lender types':q.type==='amountpurpose'?'Purposes':'Answer options')+'</h3>'+q.options.map(function(o,i){return '<div class="row" style="margin-bottom:6px"><input type="text" value="'+esc(o.en)+'" data-opt="'+i+'" data-field="en" aria-label="Option '+(i+1)+'"><button class="btn sm danger" data-act="delopt" data-v="'+i+'" aria-label="Remove option">Remove</button></div>'}).join('')+'<button class="btn sm" data-act="addopt">Add option</button></div>';
   }
   h+='<label class="f">Show this question only if<select data-qf="showIf" data-rerender><option value="">Always show</option>'+prior.map(function(p){return p.options.map(function(o){var v=p.id+':'+o.code;return '<option value="'+v+'" '+(q.showIf&&q.showIf.q===p.id&&q.showIf.val===o.code?'selected':'')+'>'+esc(p.text.slice(0,44))+' is "'+esc(o.en)+'"</option>'}).join('')}).join('')+'</select></label>';
-  return h+'</div></div></div>';
+  return h+grpClose()+'</div></div></div>';
 }
 function stepScoring(){
   var s=cur(),sc=scoredQs();
   var h='<div class="card pad row between" style="margin-bottom:14px"><div><h2>Score each '+(s.audienceType==='merchants'?'merchant':'employee')+'\'s answers</h2><p class="muted small">Optional. You decide how much each answer counts; no engineering needed. Example values below are for demonstration only and are not a validated risk model. Changes after publishing create a new scoring version; scores already given keep theirs.</p></div><label class="row"><input type="checkbox" data-act="scoreToggle" '+(s.scoring.on?'checked':'')+'> Scoring on</label></div>';
   if(!s.scoring.on)return h+'<div class="banner">Scoring is off. This survey will collect answers only. Turn it on to set weights and points.</div>';
   var wsum=sc.reduce(function(x,q){return x+(+q.weight||0)},0);
-  h+='<div class="grid2"><div style="display:flex;flex-direction:column;gap:12px">';
+  h+='<div class="grid2"><div style="display:flex;flex-direction:column;gap:12px">'+scoreChecklist()+(sc.length>1?'<div class="card pad row between"><span class="small muted">Preset: split 100 evenly across the scored questions</span><button class="btn sm" data-act="equalW" title="Gives every scored question the same weight. Sums to 100.">Equal weights</button></div>':'');
   var cand=s.questions.filter(function(q){return scoreable(q)&&!q.scored});
   if(cand.length)h+='<div class="card pad row" style="align-items:flex-end"><label class="f grow">Add a question to the score<select id="addscore">'+cand.map(function(q){return '<option value="'+q.id+'">'+esc(q.text.slice(0,70))+' ('+typeLabel(q.type)+')</option>'}).join('')+'</select></label><button class="btn" data-act="addScored">Add to score</button></div>';
   if(!sc.length)h+='<div class="banner warn">No question counts toward the score yet. Choose one above.</div>';
   sc.forEach(function(q){
     h+='<div class="card pad"><div class="row between" style="align-items:flex-start"><div class="grow"><div style="font-weight:500">'+esc(q.text)+'</div><div class="meta" style="display:flex;gap:6px;margin-top:4px"><span class="tag '+q.source+'">'+srcLabel(q.source)+'</span><span class="tag plain">'+typeLabel(q.type)+'</span></div></div>';
-    h+='<label class="f" style="width:96px">Weight<input type="number" min="0" max="100" data-weight="'+q.id+'" value="'+q.weight+'"></label></div>';
+    h+='<label class="f" style="width:96px" title="How much this question counts. A higher weight moves the score more.">Weight<input type="number" min="0" max="100" data-weight="'+q.id+'" value="'+q.weight+'"></label></div>';
     h+='<div style="margin-top:10px">';
     if(isChoice(q)){h+=q.options.map(function(o,i){return '<div class="optrow" style="margin-bottom:6px"><span>'+esc(o.en)+'</span><span class="bn muted">'+esc(o.bn)+'</span><input type="number" min="0" max="10" class="mini" data-opt="'+i+'" data-field="pts" data-qid="'+q.id+'" value="'+o.pts+'" aria-label="Points for '+esc(o.en)+'"><span class="small muted">pts</span></div>'}).join('')}
     else{h+=q.ranges.map(function(r,i){return '<div class="rngrow" style="margin-bottom:6px"><label class="f"><span class="hint">From</span><input type="number" data-rng="'+i+'" data-field="from" data-qid="'+q.id+'" value="'+r.from+'"></label><label class="f"><span class="hint">To</span><input type="number" data-rng="'+i+'" data-field="to" data-qid="'+q.id+'" value="'+r.to+'"></label><label class="f"><span class="hint">Points</span><input type="number" min="0" max="10" class="mini" data-rng="'+i+'" data-field="pts" data-qid="'+q.id+'" value="'+r.pts+'"></label><button class="btn sm danger" data-act="delrng" data-q="'+q.id+'" data-v="'+i+'" aria-label="Remove range">&times;</button></div>'}).join('')+'<button class="btn sm" data-act="addrng" data-q="'+q.id+'">Add range</button>'}
-    h+='<div id="iss-'+q.id+'">'+issHtml(q)+'</div>';
+    h+='<div class="small muted" style="margin-top:8px" id="share-'+q.id+'">'+esc(shareText(q))+'</div><div class="minimeter" aria-hidden="true"><i id="bar-'+q.id+'" style="width:'+shareNum(q)+'%"></i></div><div id="iss-'+q.id+'">'+issHtml(q)+'</div>';
     h+='<label class="row small" style="margin-top:8px"><input type="checkbox" data-act="reqScored" data-v="'+q.id+'" '+(q.reqScored?'checked':'')+'> Required for a score. If it is missing, the response gets no score.</label></div></div>';
   });
   h+='</div><div style="position:sticky;top:8px;align-self:start" class="card pad" id="scorepanel">'+scorePanel()+'</div></div>';
@@ -415,7 +518,7 @@ function issHtml(q){
 }
 function scorePanel(){
   var s=cur(),sc=scoredQs().filter(function(q){return +q.weight>0}),r=calcScore(),wsum=scoredQs().reduce(function(x,q){return x+(+q.weight||0)},0);
-  var h='<h2>Try a sample response</h2><p class="small muted" style="margin-bottom:10px">Change the answers to see how the score moves. Demonstration only.</p>';
+  var h='<h2>Try a sample response '+sampleTag()+'</h2><p class="small muted" style="margin-bottom:10px">Change the answers to see how the score moves. Demonstration only.</p>';
   if(s.settings.consent)h+='<label class="row" style="margin-bottom:10px"><input type="checkbox" data-act="sampleConsent" '+(S.sampleConsent?'checked':'')+'> Merchant gave consent</label>';
   h+=sc.map(function(q){
     var input=isChoice(q)?'<select data-sample="'+q.id+'"><option value="">Not answered</option>'+q.options.map(function(o){return '<option value="'+o.code+'" '+(S.sample[q.id]===o.code?'selected':'')+'>'+esc(o.en)+'</option>'}).join('')+'</select>':'<input type="number" data-sample="'+q.id+'" value="'+esc(S.sample[q.id]||'')+'" placeholder="Not answered">';
@@ -443,7 +546,7 @@ function stepAudience(){
   h+='<div><h3 style="margin-bottom:6px">How it reaches people</h3><div style="display:flex;flex-direction:column;gap:8px">';
   h+='<label class="row"><input type="checkbox" data-act="chan" data-v="app" '+(a.channels.app?'checked':'')+' '+(mer?'':'disabled')+'> Merchant app <span class="small muted">merchants answer on their own phone</span></label>';
   h+='<label class="row"><input type="checkbox" data-act="chan" data-v="agent" '+(a.channels.agent?'checked':'')+'> Field-agent app <span class="small muted">'+(mer?'agent-assisted visits, for merchants without a smartphone too':'employees answer here')+'</span></label></div></div></div>';
-  h+='<div class="card pad" style="align-self:start"><h2>Who will receive it</h2><div class="big" style="margin:10px 0 4px" id="aud-count">'+fmt(A.count)+'</div><div class="muted">'+(mer?'merchants match these filters':'people match these filters')+'</div>';
+  h+='<div class="card pad" style="align-self:start"><h2>Who will receive it '+sampleTag()+'</h2><div class="big" style="margin:10px 0 4px" id="aud-count">'+fmt(A.count)+'</div><div class="muted">'+(mer?'merchants match these filters':'people match these filters')+'</div>';
   if(A.count===0)h+='<div class="banner bad" style="margin-top:12px">No one matches. Widen the filters.</div>';
   else if(mer){h+='<hr><dl class="kv"><dt>Merchant app</dt><dd class="mono">'+fmt(A.app)+' have the app</dd><dt>Agent only</dt><dd class="mono">'+fmt(A.agentOnly)+' have no app</dd><dt>No assigned agent</dt><dd class="mono">'+fmt(A.noAgent)+' (cannot be visited)</dd><dt>Cannot be reached</dt><dd class="mono">'+fmt(A.unreach)+' have no app and no assigned agent</dd><dt>Will receive</dt><dd class="mono"><b>'+fmt(A.reach)+'</b> with the channels chosen</dd></dl>';
     if(a.channels.app&&!a.channels.agent)h+='<div class="banner warn small" style="margin-top:12px">'+fmt(A.agentOnly)+' merchants have no app and will not receive this. Turn on the field-agent app to include them.</div>';
@@ -501,14 +604,26 @@ function previewQ(q,lang,chan,n){
   if(q.showIf){var p=qById(q.showIf.q);if(p)h+='<div class="small muted">'+(bn?'শুধু দেখানো হয় যদি: ':'Shown only if: ')+esc(p.text.slice(0,34))+' = '+esc((p.options.filter(function(o){return o.code===q.showIf.val})[0]||{en:q.showIf.val}).en)+'</div>'}
   return h+entryNote(q,lang,chan)+suggestNote(q,lang)+'</div>';
 }
+function pvPhone(lang,chan,qs,s){
+  return '<div class="phone"><div class="bar"><span>'+(lang==='bn'?'সার্ভে':'Survey')+'</span><span class="small">'+(chan==='agent'?(lang==='bn'?'ফিল্ড এজেন্ট':'Field agent'):(lang==='bn'?'মার্চেন্ট অ্যাপ':'Merchant app'))+'</span></div><div class="body"><div class="small muted '+(lang==='bn'?'bn':'')+'">'+(lang==='bn'?'স্বয়ংক্রিয়ভাবে অনুবাদ করা':'Translated automatically')+'</div>'+qs.map(function(q){return previewQ(q,lang,chan,s.questions.indexOf(q)+1)}).join('')+confirmCard(lang,chan)+'</div></div>';
+}
+function statusCard(){
+  var rows=[
+    {n:'Rahman General Store',cls:'await',st:'In progress',d:'7 of 12 answered. Missing: monthly rent, cash share, and 3 more. The agent fills only these, in the same response.'},
+    {n:'Noor Pharmacy',cls:'draft',st:'Not started',d:'No answers yet. The merchant gets a reminder in the app; the agent can start the visit.'},
+    {n:'Das Fashion House',cls:'live',st:'Completed',d:'Done by the merchant in the app on 14 Dec. The visit is blocked: "Already completed".'},
+    {n:'Hossain Electronics',cls:'bad',st:'Needs correction',d:'Completed, but a correction was requested. A change needs a reason; the original is kept.'}
+  ];
+  return '<div class="card pad" id="mstatus"><h2>Merchant status the agent sees <span class="tag plain">Sample data</span></h2><p class="small muted" style="margin:6px 0 10px">The visit list shows where each merchant stands before the agent arrives. This is why the agent never has to guess.</p>'+rows.map(function(r){return '<div style="padding:8px 0;border-top:1px solid var(--soft)"><div class="row between"><b>'+esc(r.n)+'</b><span class="pill '+(r.cls==='bad'?'':r.cls)+'" '+(r.cls==='bad'?'style="background:var(--bad-soft);color:var(--bad)"':'')+'>'+r.st+'</span></div><div class="small muted">'+esc(r.d)+'</div></div>'}).join('')+'<p class="small muted" style="margin-top:8px">Partial answers save when the merchant is online. If they answered offline and have not synced, the agent sees the last known status with its time.</p></div>';
+}
 function stepPreview(){
-  var s=cur(),lang=S.prevLang,chan=S.prevChan;
-  var qs=s.questions.filter(function(q){return chan==='agent'?true:(q.source==='merchant')});
+  var s=cur(),both=S.prevLang==='both',lang=both?'en':S.prevLang,chan=S.prevChan;
+  var qs=s.questions.filter(function(q){return chan==='agent'?true:(q.source==='merchant'&&q.who!=='agent')});
   var hidden=s.questions.length-qs.length;
-  var h='<div class="card pad row between" style="margin-bottom:14px"><div class="row"><div class="seg"><button data-act="plang" data-v="en" aria-pressed="'+(lang==='en')+'">English</button><button class="bn" data-act="plang" data-v="bn" aria-pressed="'+(lang==='bn')+'">বাংলা</button></div><div class="seg"><button data-act="pchan" data-v="merchant" aria-pressed="'+(chan==='merchant')+'" '+(s.audienceType==='merchants'?'':'disabled')+'>Merchant app</button><button data-act="pchan" data-v="agent" aria-pressed="'+(chan==='agent')+'">Field-agent app</button></div></div><span class="small muted">This is what the respondent will see.</span></div>';
-  h+='<div class="grid2"><div class="phone"><div class="bar"><span>'+(lang==='bn'?'সার্ভে':'Survey')+'</span><span class="small">'+(chan==='agent'?(lang==='bn'?'ফিল্ড এজেন্ট':'Field agent'):(lang==='bn'?'মার্চেন্ট অ্যাপ':'Merchant app'))+'</span></div><div class="body"><div class="small muted '+(lang==='bn'?'bn':'')+'">'+(lang==='bn'?'স্বয়ংক্রিয়ভাবে অনুবাদ করা':'Translated automatically')+'</div>'+qs.map(function(q,i){return previewQ(q,lang,chan,s.questions.indexOf(q)+1)}).join('')+confirmCard(lang,chan)+'</div></div>';
-  h+='<div style="display:flex;flex-direction:column;gap:12px"><div class="card pad"><h2>What this view shows</h2><ul style="margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px"><li>'+(chan==='merchant'?'Merchants see '+qs.length+' of '+s.questions.length+' questions. The '+hidden+' agent-observed or system items are filled by the field agent or the platform.':'The agent sees all '+qs.length+' questions, each tagged with its source.')+'</li><li>Consent is the first screen when it is on.</li><li>Rent appears only if the shop is rented.</li><li>Language can be switched mid-way without losing answers.</li><li>Scores use stored option codes, so translation never changes a score.</li></ul></div>';
-  h+='<div class="card pad"><h2>Agent visit states</h2><p class="small muted" style="margin:6px 0 10px">Everything on a visit works offline. Completed visits upload by themselves, and the agent can tap Sync now.</p><div class="chips"><span class="pill draft">Draft</span><span class="pill await">Pending sync</span><span class="pill live">Synced</span><span class="pill" style="background:var(--bad-soft);color:var(--bad)">Failed, will retry</span></div><p class="small muted" style="margin-top:10px">An agent must be online to start a visit for a merchant who may already have answered, so the app can check the server first. A merchant who already completed this survey shows "Already completed" with who, when and which channel. A mistake is fixed with a correction and a reason, not a second entry.</p></div></div></div>';
+  var h='<div class="card pad row between" style="margin-bottom:14px"><div class="row"><div class="seg"><button data-act="plang" data-v="en" aria-pressed="'+(!both&&lang==='en')+'">English</button><button class="bn" data-act="plang" data-v="bn" aria-pressed="'+(lang==='bn')+'">বাংলা</button><button data-act="plang" data-v="both" aria-pressed="'+both+'">Both</button></div><div class="seg"><button data-act="pchan" data-v="merchant" aria-pressed="'+(chan==='merchant')+'" '+(s.audienceType==='merchants'?'':'disabled')+'>Merchant app</button><button data-act="pchan" data-v="agent" aria-pressed="'+(chan==='agent')+'">Field-agent app</button></div></div><span class="small muted">This is what the respondent will see.</span></div>';
+  h+=(both?'<div class="duo">'+pvPhone('en',chan,qs,s)+pvPhone('bn',chan,qs,s)+'</div><div class="grid2 single">':'<div class="grid2">'+pvPhone(lang,chan,qs,s));
+  h+='<div style="display:flex;flex-direction:column;gap:12px"><div class="card pad"><h2>What this view shows</h2><ul style="margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px"><li>'+(chan==='merchant'?'Merchants see '+qs.length+' of '+s.questions.length+' questions. The other '+hidden+' (agent-observed, platform data, or agent-only) never appear in the merchant app. They are filled by the field agent or the platform.':'The agent sees all '+qs.length+' questions, each tagged with its source.')+'</li><li>Consent is the first screen when it is on.</li><li>Rent appears only if the shop is rented.</li><li>Language can be switched mid-way without losing answers.</li><li>Scores use stored option codes, so translation never changes a score.</li></ul></div>';
+  h+='<div class="card pad"><h2>Agent visit states</h2><p class="small muted" style="margin:6px 0 10px">Everything on a visit works offline. Completed visits upload by themselves, and the agent can tap Sync now.</p><div class="chips"><span class="pill draft">Draft</span><span class="pill await">Pending sync</span><span class="pill live">Synced</span><span class="pill" style="background:var(--bad-soft);color:var(--bad)">Failed, will retry</span></div><p class="small muted" style="margin-top:10px">An agent must be online to start a visit for a merchant who may already have answered, so the app can check the server first. A merchant who already completed this survey shows "Already completed" with who, when and which channel. A mistake is fixed with a correction and a reason, not a second entry.</p></div>'+statusCard()+'</div></div>';
   return h;
 }
 function stepReview(V){
@@ -534,18 +649,18 @@ function approvalBox(errs){
 }
 function pubView(){
   var p=S.published,live=p.start<=TODAY;
-  return '<div class="card pad" style="max-width:720px;margin:20px auto"><div class="row" style="gap:16px;align-items:flex-start"><div class="ok-icon">&#10003;</div><div><h1>'+(live?'Survey is live':'Survey is scheduled')+'</h1><p class="muted">'+esc(p.name)+'</p></div></div><hr><dl class="kv"><dt>Survey ID</dt><dd class="mono">'+p.id+'</dd><dt>Status</dt><dd><span class="pill '+(live?'live':'sched')+'">'+(live?'Live':'Scheduled')+'</span> '+(live?'':'<span class="small muted">goes live '+p.start+'</span>')+'</dd><dt>Version</dt><dd class="mono">v'+p.version+'</dd><dt>Audience</dt><dd>'+fmt(p.count)+(p.merchants?' merchants':' people')+', list locked '+TODAY+'</dd><dt>Channels</dt><dd>'+esc(p.channels)+'</dd><dt>Dates</dt><dd class="mono">'+p.start+' to '+p.end+'</dd><dt>Scoring</dt><dd>'+(p.scoring?'On, '+p.scoringLabel:'Off')+'</dd><dt>Approval</dt><dd>'+esc(p.approval)+'</dd></dl><hr>'+auditHtml()+'<hr><p class="small muted">Questions are now frozen. Editing this survey creates version '+(p.version+1)+'; version '+p.version+' stays live until version '+(p.version+1)+' is published, and responses keep the version they started with.</p><div class="row" style="margin-top:12px"><button class="btn primary" data-act="home">Back to surveys</button>'+(p.merchants?'<button class="btn" data-act="refreshAud">Add newly eligible merchants</button>':'')+'<button class="btn" data-act="newVersion">Edit (creates version '+(p.version+1)+')</button></div></div>';
+  return '<div class="card pad" style="max-width:720px;margin:20px auto"><div class="row" style="gap:16px;align-items:flex-start"><div class="ok-icon">&#10003;</div><div><h1>'+(live?'Survey is live':'Survey is scheduled')+'</h1><p class="muted">'+esc(p.name)+'</p></div></div><hr><dl class="kv"><dt>Survey ID</dt><dd class="mono">'+p.id+'</dd><dt>Status</dt><dd><span class="pill '+(live?'live':'sched')+'">'+(live?'Live':'Scheduled')+'</span> '+(live?'':'<span class="small muted">goes live '+p.start+'</span>')+'</dd><dt>Version</dt><dd class="mono">v'+p.version+'</dd><dt>Audience</dt><dd>'+fmt(p.count)+(p.merchants?' merchants':' people')+' '+sampleTag()+', list locked '+TODAY+'</dd><dt>Channels</dt><dd>'+esc(p.channels)+'</dd><dt>Dates</dt><dd class="mono">'+p.start+' to '+p.end+'</dd><dt>Scoring</dt><dd>'+(p.scoring?'On, '+p.scoringLabel:'Off')+'</dd><dt>Approval</dt><dd>'+esc(p.approval)+'</dd></dl><hr>'+auditHtml()+'<hr><p class="small muted">Questions are now frozen. Editing this survey creates version '+(p.version+1)+'; version '+p.version+' stays live until version '+(p.version+1)+' is published, and responses keep the version they started with.</p><div class="row" style="margin-top:12px"><button class="btn primary" data-act="home">Back to surveys</button>'+(p.merchants?'<button class="btn" data-act="refreshAud">Add newly eligible merchants</button>':'')+'<button class="btn" data-act="newVersion">Edit (creates version '+(p.version+1)+')</button></div></div>';
 }
 
 /* ---------- Actions ---------- */
 function startWizard(kind,prevRow,blank){
-  S.s=mkSurvey(kind);S.pendingAud=null;S.step=1;S.view='wizard';S.selQ=S.s.questions[0].id;S.prevLang='en';S.prevChan=kind==='merchants'?'merchant':'agent';
+  S.s=mkSurvey(kind);S.pendingAud=null;S.qSearch='';S.qFilter='all';S.qOpen={wording:true,who:false,rules:false};S.step=1;S.view='wizard';S.selQ=S.s.questions[0].id;S.prevLang='en';S.prevChan=kind==='merchants'?'merchant':'agent';
   if(prevRow){S.s.prev=prevRow.id;S.s.name=prevRow.name.replace(/Round \d+|: [A-Za-z]+$/,function(m){return m.indexOf('Round')===0?'Round 2':': January'});S.s.team=prevRow.team}
   if(blank){var c0=S.s.questions[0];S.s.name='Untitled survey';S.s.purpose='';S.s.questions=[c0];S.s.scoring.on=false;S.s.audience.terr=[]}
   logA(blank?'Survey created (blank)':prevRow?'Survey relaunched from '+prevRow.id+', previous answers suggested':'Survey created from the Merchant Business and Financing Assessment template');
   render();
 }
-function nextId(){return 'SVY-2026-04'+(30+S.rows.filter(function(r){return /^SVY-2026-043/.test(r.id)||/^SVY-2026-044/.test(r.id)}).length)}
+function nextId(){var mx=429;S.rows.forEach(function(r){var m=/^SVY-2026-(\d+)$/.exec(r.id);if(m&&+m[1]>=430&&+m[1]>mx)mx=+m[1]});return 'SVY-2026-'+('0000'+(mx+1)).slice(-4)}
 function act(a,d,el){
   var s=S.s;
   switch(a){
@@ -553,9 +668,9 @@ function act(a,d,el){
     case 'filter':S.filter=d.v;render();break;
     case 'create':startWizard('merchants');break;
     case 'createBlank':startWizard('merchants',null,true);break;
-    case 'relaunch':var r=S.rows.filter(function(x){return x.id===d.v})[0];startWizard(r.kind,r);toast('Relaunch created. Previous answers will be suggested to each respondent.');break;
-    case 'openDraft':var r2=S.rows.filter(function(x){return x.id===d.v})[0];startWizard(r2.kind);S.s.name=r2.name;S.s.team=r2.team;S.step=2;render();break;
-    case 'approveRow':S.rows.forEach(function(x){if(x.id===d.v){x.status='sched';x.upd='21 Dec 2026'}});toast('Approved. The survey is scheduled.');render();break;
+    case 'relaunch':var r=S.rows.filter(function(x){return x.id===d.v&&(x.status==='closed'||x.status==='live')})[0];if(!r)break;startWizard(r.kind,r);toast('Relaunch created. Previous answers will be suggested to each respondent.');break;
+    case 'openDraft':var r2=S.rows.filter(function(x){return x.id===d.v&&x.status==='draft'})[0];if(!r2)break;startWizard(r2.kind);S.s.name=r2.name;S.s.team=r2.team;S.step=2;render();break;
+    case 'approveRow':if(S.role!=='approver')break;S.rows.forEach(function(x){if(x.id===d.v){x.status='sched';x.upd='21 Dec 2026'}});toast('Approved. The survey is scheduled.');render();break;
     case 'home':S.view='workspace';render();break;
     case 'step':S.step=+d.v;render();window.scrollTo(0,0);break;
     case 'next':S.step=Math.min(7,S.step+1);render();window.scrollTo(0,0);break;
@@ -591,38 +706,59 @@ function act(a,d,el){
     case 'policy':S.policy=el.value;render();break;
     case 'plang':S.prevLang=d.v;render();break;
     case 'pchan':S.prevChan=d.v;render();break;
-    case 'submitApproval':logA('Submitted for approval');s.approval='pending';toast('Submitted for approval. Switch to Approver to review it.');render();break;
-    case 'approve':logA('Approved');s.approval='approved';toast('Approved. The author can publish now.');render();break;
-    case 'return':logA('Returned to the author with a note');s.approval='returned';s.approvalNote='Demo note: please add a manual Bangla wording to the consent question before approval.';toast('Returned to the author with a note.');render();break;
+    case 'submitApproval':if(!s||S.view!=='wizard'||S.role!=='author'||!needsApproval()||(s.approval!=='none'&&s.approval!=='returned')||validate().some(function(x){return x.level==='error'}))break;logA('Submitted for approval');s.approval='pending';toast('Submitted for approval. Switch to Approver to review it.');render();break;
+    case 'approve':if(!s||S.view!=='wizard'||S.role!=='approver'||s.approval!=='pending')break;logA('Approved');s.approval='approved';toast('Approved. The author can publish now.');render();break;
+    case 'return':if(!s||S.view!=='wizard'||S.role!=='approver'||s.approval!=='pending')break;logA('Returned to the author with a note');s.approval='returned';s.approvalNote='Demo note: please add a manual Bangla wording to the consent question before approval.';toast('Returned to the author with a note.');render();break;
     case 'publish':doPublish();break;
-    case 'refreshAud':var dl=Math.max(1,Math.round(S.published.count*0.004));S.published.count+=dl;logA('Audience refreshed: '+fmt(dl)+' newly eligible merchants added');toast(fmt(dl)+' newly eligible merchants added. The change is logged.');render();break;
-    case 'newVersion':startNewVersion();break;
+    case 'refreshAud':if(!S.published||S.view!=='published'||!s)break;var dl=Math.max(1,Math.round(S.published.count*0.004));S.published.count+=dl;logA('Audience refreshed: '+fmt(dl)+' newly eligible merchants added');toast(fmt(dl)+' newly eligible merchants added. The change is logged.');render();break;
+    case 'goReview':S.step=7;render();window.scrollTo(0,0);break;
+    case 'equalW':var sq=scoredQs(),nn=sq.length;if(nn){var bs=Math.floor(100/nn),rm=100-bs*nn;sq.forEach(function(x,ii){x.weight=bs+(ii<rm?1:0)});scoreEdited();toast('Weights set to share the score equally.');render()}break;
+    case 'lplang':S.lpLang=d.v;render();break;
+    case 'lpchan':S.lpChan=d.v;render();break;
+    case 'toggleKeys':S.showKeys=!S.showKeys;render();break;
+    case 'toggleHelp':S.hideHelp=!S.hideHelp;render();break;
+    case 'newVersion':if(!s||!s.published||S.view!=='published')break;startNewVersion();break;
   }
 }
 function doPublish(){
-  var s=cur(),V=validate();if(V.some(function(x){return x.level==='error'})){toast('Fix the blocking checks first.');return}
+  var s=cur();if(!s||S.view!=='wizard'||s.pubVer===s.version)return;var V=validate();if(V.some(function(x){return x.level==='error'})){toast('Fix the blocking checks first.');return}
+  if(needsApproval()&&s.approval!=='approved'){toast('This survey needs approval before it can be published.');return}
   var A=audience(),id=nextId();logA('Published as '+id+', version '+s.version);
   var ch=[s.audience.channels.app?'Merchant app':'',s.audience.channels.agent?'Field-agent app':''].filter(Boolean).join(' and ');
   S.published={id:id,name:s.name,version:s.version,count:A.count,merchants:s.audienceType==='merchants',channels:ch,start:s.settings.start,end:s.settings.end,scoring:s.scoring.on,scoringLabel:'scoring version '+s.scoringVer,approval:needsApproval()?'Approved before publishing':'Not required'};
   S.rows.unshift({id:id,name:s.name,aud:s.audienceType==='merchants'?'Merchants':'Employees',status:s.settings.start<=TODAY?'live':'sched',team:s.team,v:s.version,resp:'0',upd:'21 Dec 2026',kind:s.audienceType});
-  s.published=true;S.view='published';render();window.scrollTo(0,0);
+  s.published=true;s.pubVer=s.version;S.view='published';render();window.scrollTo(0,0);
 }
 function startNewVersion(){
   var s=cur();s.version+=1;s.approval='none';s.scoringBumped=false;logA('Version '+s.version+' draft created from the live survey');S.view='wizard';S.step=2;
   toast('Version '+s.version+' draft created. Version '+(s.version-1)+' stays live until this one is published.');render();
 }
-function refreshScore(){var p=$('#scorepanel');if(p){p.innerHTML=scorePanel()}}
+function refreshScore(){var p=$('#scorepanel');if(p){p.innerHTML=scorePanel()}var k=$('#schk');if(k){k.outerHTML=scoreChecklist()}scoredQs().forEach(function(q){var e=$('#share-'+q.id);if(e)e.textContent=shareText(q);var b=$('#bar-'+q.id);if(b)b.style.width=shareNum(q)+'%'})}
 
 /* ---------- Event wiring ---------- */
 document.addEventListener('click',function(e){var t=e.target.closest('[data-act]');if(!t)return;if(t.tagName==='INPUT'||t.tagName==='SELECT')return;act(t.dataset.act,t.dataset,t)});
 document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.q')){e.preventDefault();act('selq',e.target.dataset,e.target)}});
-function setPath(path,val){var o=cur(),p=path.split('.');for(var i=0;i<p.length-1;i++)o=o[p[i]];o[p[p.length-1]]=val}
-function updChrome(){var V=validate(),n=V.filter(function(x){return x.level==='error'}).length,c=$('#chk');if(c){c.className='pill '+(n?'await':'live');c.textContent=n?n+' to fix before publishing':'Ready to review'}}
+var dragId=null;
+document.addEventListener('dragstart',function(e){var r=e.target.closest&&e.target.closest('.q[draggable="true"]');if(!r)return;dragId=r.dataset.v;r.classList.add('dragging');try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',dragId)}catch(x){}});
+document.addEventListener('dragover',function(e){var r=e.target.closest&&e.target.closest('.q');if(!r||!dragId)return;e.preventDefault();[].forEach.call(document.querySelectorAll('.q.dragover'),function(x){x.classList.remove('dragover')});r.classList.add('dragover')});
+document.addEventListener('drop',function(e){var r=e.target.closest&&e.target.closest('.q');if(!r||!dragId)return;e.preventDefault();var from=dragId;dragId=null;moveQ(from,r.dataset.v)});
+document.addEventListener('dragend',function(){dragId=null;[].forEach.call(document.querySelectorAll('.q.dragging,.q.dragover'),function(x){x.classList.remove('dragging','dragover')})});
+document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.matches&&d.matches('details.grp'))S.qOpen[d.dataset.grp]=d.open},true);
+document.addEventListener('keydown',function(e){
+  if(S.view!=='wizard')return;
+  if(e.altKey&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();S.step=Math.max(1,Math.min(7,S.step+(e.key==='ArrowRight'?1:-1)));render();window.scrollTo(0,0);return}
+  var tg=e.target,typing=tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'||tg.tagName==='SELECT'||tg.isContentEditable);
+  if(!typing&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.key==='?'||(e.key==='/'&&e.shiftKey))){e.preventDefault();S.showKeys=!S.showKeys;render()}
+});
+function setPath(path,val){withdrawApproval();var o=cur(),p=path.split('.');for(var i=0;i<p.length-1;i++)o=o[p[i]];o[p[p.length-1]]=val}
+function updChrome(){var V=validate(),n=V.filter(function(x){return x.level==='error'}).length,c=$('#chk');if(c){c.className='pill '+(n?'await':'live');c.textContent=chkText(V)}refreshDots(V)}
 document.addEventListener('input',function(e){
   var t=e.target;
+  if(t.dataset.qsearch){S.qSearch=t.value;var ls=$('#qlist');if(ls)ls.innerHTML=qListHtml();return}
+  if(t.dataset.qfilter){S.qFilter=t.value;var lf=$('#qlist');if(lf)lf.innerHTML=qListHtml();return}
   if(t.dataset.path){setPath(t.dataset.path,t.type==='checkbox'?t.checked:t.value);updChrome();return}
-  if(t.dataset.qf&&t.type!=='checkbox'&&t.tagName!=='SELECT'){var q=sel();q[t.dataset.qf]=t.value;logA('Questions edited');var l=$('#qlist');if(l)l.innerHTML=qListHtml();updChrome();return}
-  if(t.dataset.opt!==undefined&&t.dataset.field){var qq=t.dataset.qid?qById(t.dataset.qid):sel();var o=qq.options[+t.dataset.opt];if(t.dataset.field==='pts')o.pts=t.value;else o[t.dataset.field]=t.value;if(t.dataset.field==='en')o.bn=o.bn||'';if(t.dataset.field==='pts')scoreEdited();else logA('Questions edited');var ib=$('#iss-'+qq.id);if(ib)ib.innerHTML=issHtml(qq);updChrome();refreshScore();return}
+  if(t.dataset.qf&&t.type!=='checkbox'&&t.tagName!=='SELECT'){var q=sel();q[t.dataset.qf]=t.value;logA('Questions edited');var l=$('#qlist');if(l)l.innerHTML=qListHtml();refreshLive();updChrome();return}
+  if(t.dataset.opt!==undefined&&t.dataset.field){var qq=t.dataset.qid?qById(t.dataset.qid):sel();var o=qq.options[+t.dataset.opt];if(t.dataset.field==='pts')o.pts=t.value;else o[t.dataset.field]=t.value;if(t.dataset.field==='en')o.bn=o.bn||'';if(t.dataset.field==='pts')scoreEdited();else logA('Questions edited');var ib=$('#iss-'+qq.id);if(ib)ib.innerHTML=issHtml(qq);refreshLive();updChrome();refreshScore();return}
   if(t.dataset.rng!==undefined){var rq=qById(t.dataset.qid);rq.ranges[+t.dataset.rng][t.dataset.field]=t.value;scoreEdited();var ib2=$('#iss-'+rq.id);if(ib2)ib2.innerHTML=issHtml(rq);updChrome();refreshScore();return}
   if(t.dataset.weight){qById(t.dataset.weight).weight=t.value;scoreEdited();updChrome();refreshScore();return}
   if(t.dataset.sample){S.sample[t.dataset.sample]=t.value;var r=calcScore(),w=scoredQs().reduce(function(x,q){return x+(+q.weight||0)},0);var so=$('#scoreout');if(so)so.innerHTML=scoreOut(r,w);return}
@@ -643,7 +779,7 @@ document.addEventListener('change',function(e){
     render();return}
   if(t.dataset.path&&t.hasAttribute('data-rerender')){setPath(t.dataset.path,t.type==='checkbox'?t.checked:t.value);render()}
 });
-window.proto={S:S,act:act,validate:validate,calcScore:calcScore,audience:audience,render:render,doPublish:doPublish,startWizard:startWizard};
+window.proto={S:S,moveQ:moveQ,stepCounts:stepCounts,qListHtml:qListHtml,act:act,validate:validate,calcScore:calcScore,audience:audience,render:render,doPublish:doPublish,startWizard:startWizard};
 render();
 })();
 </script>
